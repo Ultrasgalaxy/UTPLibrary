@@ -28,10 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class SolicitudService {
 
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm");
-    private static final LocalTime INICIO_SEMANA = LocalTime.of(8, 0);
-    private static final LocalTime FIN_SEMANA = LocalTime.of(20, 0);
-    private static final LocalTime INICIO_SABADO = LocalTime.of(9, 0);
-    private static final LocalTime FIN_SABADO = LocalTime.of(13, 0);
     private static final int INTERVALO_MINUTOS = 30;
     private static final int MINUTOS_ANTICIPACION = 15;
 
@@ -76,7 +72,7 @@ public class SolicitudService {
         LocalDate fecha = parsearFecha(fechaTexto);
         LocalTime hora = parsearHora(horaTexto);
         Sede sede = parsearSede(sedeTexto);
-        validarFechaHora(fecha, hora);
+        validarFechaHora(fecha, hora, sede);
 
         Libro libro = libroRepository.findByCodigo(libroCodigo)
                 .orElseThrow(() -> new IllegalArgumentException("El libro solicitado no existe."));
@@ -126,17 +122,17 @@ public class SolicitudService {
     }
 
     /**
-     * Horarios de recogida para una fecha. Si es hoy, excluye las horas que
-     * ya pasaron o que no alcanzan la anticipación mínima.
+     * Horarios de recogida para una sede y fecha. Si es hoy, excluye las horas
+     * que ya pasaron o que no alcanzan la anticipación mínima.
      */
-    public List<String> horariosDisponibles(LocalDate fecha) {
-        if (fecha == null || !esDiaDeAtencion(fecha)) {
+    public List<String> horariosDisponibles(Sede sede, LocalDate fecha) {
+        if (sede == null || fecha == null || !esDiaDeAtencion(sede, fecha)) {
             return List.of();
         }
 
         LocalDateTime ahora = LocalDateTime.now();
-        LocalTime inicio = inicioAtencion(fecha);
-        LocalTime ultimoInicio = finAtencion(fecha).minusMinutes(INTERVALO_MINUTOS);
+        LocalTime inicio = inicioAtencion(sede, fecha);
+        LocalTime ultimoInicio = finAtencion(sede, fecha).minusMinutes(INTERVALO_MINUTOS);
         List<String> horarios = new ArrayList<>();
 
         for (LocalTime hora = inicio; !hora.isAfter(ultimoInicio); hora = hora.plusMinutes(INTERVALO_MINUTOS)) {
@@ -148,19 +144,59 @@ public class SolicitudService {
         return horarios;
     }
 
-    public boolean esDiaDeAtencion(LocalDate fecha) {
-        return fecha.getDayOfWeek() != DayOfWeek.SUNDAY;
+    /**
+     * Fechas dentro de la ventana de anticipación en las que la sede tiene
+     * al menos un horario de recogida disponible.
+     */
+    public List<LocalDate> fechasDisponibles(Sede sede) {
+        if (sede == null) {
+            return List.of();
+        }
+        LocalDate hoy = LocalDate.now();
+        List<LocalDate> fechas = new ArrayList<>();
+        for (int i = 0; i <= diasMaximosAnticipacion; i++) {
+            LocalDate fecha = hoy.plusDays(i);
+            if (!horariosDisponibles(sede, fecha).isEmpty()) {
+                fechas.add(fecha);
+            }
+        }
+        return fechas;
     }
 
-    public LocalTime inicioAtencion(LocalDate fecha) {
-        return fecha.getDayOfWeek() == DayOfWeek.SATURDAY ? INICIO_SABADO : INICIO_SEMANA;
+    public boolean esDiaDeAtencion(Sede sede, LocalDate fecha) {
+        return sede != null && fecha != null && sede.atiende(fecha.getDayOfWeek());
     }
 
-    public LocalTime finAtencion(LocalDate fecha) {
-        return fecha.getDayOfWeek() == DayOfWeek.SATURDAY ? FIN_SABADO : FIN_SEMANA;
+    public LocalTime inicioAtencion(Sede sede, LocalDate fecha) {
+        return sede.horario(fecha.getDayOfWeek()).apertura();
     }
 
-    private void validarFechaHora(LocalDate fecha, LocalTime hora) {
+    public LocalTime finAtencion(Sede sede, LocalDate fecha) {
+        return sede.horario(fecha.getDayOfWeek()).cierre();
+    }
+
+    /**
+     * Cancela una solicitud pendiente del propio usuario.
+     */
+    @Transactional
+    public Solicitud cancelar(Usuario usuario, String codigo) {
+        Solicitud solicitud = buscar(codigo);
+        if (!solicitud.getUsuario().getId().equals(usuario.getId())) {
+            throw new IllegalArgumentException("No puedes cancelar una solicitud que no te pertenece.");
+        }
+        if (solicitud.getEstado() != SolicitudEstado.PENDIENTE) {
+            throw new IllegalArgumentException("Solo puedes cancelar solicitudes pendientes.");
+        }
+        solicitud.setEstado(SolicitudEstado.CANCELADA);
+        return solicitudRepository.save(solicitud);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Solicitud> solicitudesDe(Usuario usuario) {
+        return solicitudRepository.findByUsuarioIdOrderByFechaSolicitudDesc(usuario.getId());
+    }
+
+    private void validarFechaHora(LocalDate fecha, LocalTime hora, Sede sede) {
         LocalDate hoy = LocalDate.now();
 
         if (fecha.isBefore(hoy)) {
@@ -170,12 +206,12 @@ public class SolicitudService {
             throw new IllegalArgumentException("Solo puedes solicitar con hasta "
                     + diasMaximosAnticipacion + " días de anticipación.");
         }
-        if (!esDiaDeAtencion(fecha)) {
+        if (!esDiaDeAtencion(sede, fecha)) {
             throw new IllegalArgumentException(
-                    "No hay atención los domingos. Elige una fecha de lunes a sábado.");
+                    "La sede seleccionada no atiende ese día. Elige una fecha disponible.");
         }
-        if (hora.isBefore(inicioAtencion(fecha)) || !hora.isBefore(finAtencion(fecha))) {
-            throw new IllegalArgumentException("La hora seleccionada está fuera del horario de atención.");
+        if (hora.isBefore(inicioAtencion(sede, fecha)) || !hora.isBefore(finAtencion(sede, fecha))) {
+            throw new IllegalArgumentException("La hora seleccionada está fuera del horario de atención de la sede.");
         }
         if (hora.getMinute() % INTERVALO_MINUTOS != 0 || hora.getSecond() != 0 || hora.getNano() != 0) {
             throw new IllegalArgumentException("Selecciona una hora válida del horario de recogida.");

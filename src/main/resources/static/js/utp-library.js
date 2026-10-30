@@ -5,6 +5,7 @@ const utpLibrary = (function () {
         initBookGrid();
         initAdminNav();
         initSolicitudForm();
+        initPerfilTabs();
     }
 
     function initTooltips() {
@@ -98,16 +99,21 @@ const utpLibrary = (function () {
             return;
         }
 
-        const fechaInput = document.getElementById('fechaRecogida');
+        const sedeSelect = document.getElementById('sede');
+        const fechaSelect = document.getElementById('fechaRecogida');
         const horaSelect = document.getElementById('horaRecogida');
+        const horarioSede = document.getElementById('horarioSede');
         const sinHorario = document.getElementById('sinHorario');
         const btnSolicitar = document.getElementById('btnSolicitar');
         const fechaDevolucion = document.getElementById('fechaDevolucion');
         const diasPrestamo = parseInt(form.dataset.diasPrestamo || '0', 10);
+        const diasMaximos = parseInt(form.dataset.diasMaximos || '7', 10);
 
-        if (!fechaInput || !horaSelect) {
+        if (!sedeSelect || !fechaSelect || !horaSelect) {
             return;
         }
+
+        const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
         function parseFecha(value) {
             if (!value) {
@@ -120,6 +126,29 @@ const utpLibrary = (function () {
             return new Date(partes[0], partes[1] - 1, partes[2]);
         }
 
+        function formatoIso(fecha) {
+            const dd = String(fecha.getDate()).padStart(2, '0');
+            const mm = String(fecha.getMonth() + 1).padStart(2, '0');
+            return fecha.getFullYear() + '-' + mm + '-' + dd;
+        }
+
+        function formatoEtiqueta(fecha) {
+            const dd = String(fecha.getDate()).padStart(2, '0');
+            const mm = String(fecha.getMonth() + 1).padStart(2, '0');
+            return DIAS[fecha.getDay()] + ' ' + dd + '/' + mm + '/' + fecha.getFullYear();
+        }
+
+        function minutosDeHora(texto) {
+            if (!texto) {
+                return null;
+            }
+            const partes = texto.split(':').map(Number);
+            if (partes.length !== 2 || partes.some(isNaN)) {
+                return null;
+            }
+            return partes[0] * 60 + partes[1];
+        }
+
         function esHoy(fecha) {
             const hoy = new Date();
             return fecha.getFullYear() === hoy.getFullYear()
@@ -127,19 +156,42 @@ const utpLibrary = (function () {
                 && fecha.getDate() === hoy.getDate();
         }
 
-        function construirHorarios(fecha) {
+        function horarioDeSede(option, fecha) {
+            if (!option) {
+                return null;
+            }
             const dia = fecha.getDay();
+            let apertura;
+            let cierre;
             if (dia === 0) {
+                apertura = option.dataset.domingoApertura;
+                cierre = option.dataset.domingoCierre;
+            } else if (dia === 6) {
+                apertura = option.dataset.sabadoApertura;
+                cierre = option.dataset.sabadoCierre;
+            } else {
+                apertura = option.dataset.semanaApertura;
+                cierre = option.dataset.semanaCierre;
+            }
+            const inicio = minutosDeHora(apertura);
+            const fin = minutosDeHora(cierre);
+            if (inicio === null || fin === null || fin <= inicio) {
+                return null;
+            }
+            return {inicio: inicio, fin: fin};
+        }
+
+        function construirHorarios(option, fecha) {
+            const horario = horarioDeSede(option, fecha);
+            if (!horario) {
                 return [];
             }
 
-            const inicio = dia === 6 ? 9 * 60 : 8 * 60;
-            const fin = dia === 6 ? 13 * 60 : 20 * 60;
             const ahora = new Date();
             const limite = new Date(ahora.getTime() + 15 * 60 * 1000);
             const horarios = [];
 
-            for (let minuto = inicio; minuto <= fin - 30; minuto += 30) {
+            for (let minuto = horario.inicio; minuto <= horario.fin - 30; minuto += 30) {
                 if (esHoy(fecha)) {
                     const slot = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate(),
                         Math.floor(minuto / 60), minuto % 60);
@@ -161,22 +213,96 @@ const utpLibrary = (function () {
             const devolucion = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + diasPrestamo);
             const dd = String(devolucion.getDate()).padStart(2, '0');
             const mm = String(devolucion.getMonth() + 1).padStart(2, '0');
-            const yyyy = devolucion.getFullYear();
-            fechaDevolucion.textContent = dd + '/' + mm + '/' + yyyy;
+            fechaDevolucion.textContent = dd + '/' + mm + '/' + devolucion.getFullYear();
         }
 
-        function actualizarHorarios() {
-            const fecha = parseFecha(fechaInput.value);
-            horaSelect.innerHTML = '<option value="">Selecciona una hora</option>';
+        function mostrarSinHorario(visible) {
+            if (sinHorario) {
+                sinHorario.classList.toggle('d-none', !visible);
+            }
+            if (btnSolicitar) {
+                btnSolicitar.disabled = visible;
+            }
+        }
 
-            if (!fecha) {
-                if (sinHorario) {
-                    sinHorario.classList.add('d-none');
+        function limpiarHoras(mensaje) {
+            horaSelect.innerHTML = '';
+            const opcion = document.createElement('option');
+            opcion.value = '';
+            opcion.textContent = mensaje;
+            horaSelect.appendChild(opcion);
+            horaSelect.disabled = true;
+        }
+
+        function actualizarFechas() {
+            const sedeOption = sedeSelect.options[sedeSelect.selectedIndex];
+            const sede = sedeSelect.value;
+            fechaSelect.innerHTML = '';
+            limpiarHoras('Selecciona una fecha primero');
+            mostrarSinHorario(false);
+
+            if (!sede) {
+                const opcion = document.createElement('option');
+                opcion.value = '';
+                opcion.textContent = 'Selecciona una sede primero';
+                fechaSelect.appendChild(opcion);
+                fechaSelect.disabled = true;
+                if (horarioSede) {
+                    horarioSede.textContent = 'Selecciona una sede para conocer su horario oficial de atención.';
                 }
                 return;
             }
 
-            const horarios = construirHorarios(fecha);
+            if (horarioSede) {
+                horarioSede.textContent = 'Horario oficial: ' + (sedeOption.dataset.horario || '');
+            }
+
+            const hoy = new Date();
+            const opcionVacia = document.createElement('option');
+            opcionVacia.value = '';
+            opcionVacia.textContent = 'Selecciona una fecha';
+            fechaSelect.appendChild(opcionVacia);
+
+            let disponibles = 0;
+            for (let i = 0; i <= diasMaximos; i++) {
+                const fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
+                if (construirHorarios(sedeOption, fecha).length === 0) {
+                    continue;
+                }
+                const opcion = document.createElement('option');
+                opcion.value = formatoIso(fecha);
+                opcion.textContent = formatoEtiqueta(fecha);
+                fechaSelect.appendChild(opcion);
+                disponibles++;
+            }
+
+            fechaSelect.disabled = disponibles === 0;
+            if (disponibles === 0) {
+                const opcion = document.createElement('option');
+                opcion.value = '';
+                opcion.textContent = 'No hay fechas disponibles';
+                fechaSelect.appendChild(opcion);
+                mostrarSinHorario(true);
+            }
+        }
+
+        function actualizarHorarios() {
+            const sedeOption = sedeSelect.options[sedeSelect.selectedIndex];
+            const fecha = parseFecha(fechaSelect.value);
+            horaSelect.innerHTML = '';
+
+            if (!fecha) {
+                limpiarHoras('Selecciona una fecha primero');
+                mostrarSinHorario(false);
+                return;
+            }
+
+            const horarios = construirHorarios(sedeOption, fecha);
+            const opcionVacia = document.createElement('option');
+            opcionVacia.value = '';
+            opcionVacia.textContent = 'Selecciona una hora';
+            horaSelect.appendChild(opcionVacia);
+
             horarios.forEach(function (hora) {
                 const opcion = document.createElement('option');
                 opcion.value = hora;
@@ -184,18 +310,26 @@ const utpLibrary = (function () {
                 horaSelect.appendChild(opcion);
             });
 
-            const sinDisponibles = horarios.length === 0;
-            if (sinHorario) {
-                sinHorario.classList.toggle('d-none', !sinDisponibles);
-            }
-            if (btnSolicitar) {
-                btnSolicitar.disabled = sinDisponibles;
-            }
+            horaSelect.disabled = horarios.length === 0;
+            mostrarSinHorario(horarios.length === 0);
             actualizarDevolucion(fecha);
         }
 
-        fechaInput.addEventListener('change', actualizarHorarios);
-        actualizarHorarios();
+        sedeSelect.addEventListener('change', actualizarFechas);
+        fechaSelect.addEventListener('change', actualizarHorarios);
+        actualizarFechas();
+    }
+
+    function initPerfilTabs() {
+        if (!window.bootstrap || !window.location.hash) {
+            return;
+        }
+        const trigger = document.querySelector(
+            '[data-bs-toggle="tab"][data-bs-target="' + window.location.hash + '"], '
+            + '[data-bs-toggle="tab"][href="' + window.location.hash + '"]');
+        if (trigger) {
+            bootstrap.Tab.getOrCreateInstance(trigger).show();
+        }
     }
 
     return {

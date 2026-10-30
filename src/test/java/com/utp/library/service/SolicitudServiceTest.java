@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,6 +30,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,7 +67,7 @@ class SolicitudServiceTest {
         Usuario alumno = usuario(UsuarioTipo.ALUMNO);
         Libro libro = libro();
         Ejemplar ejemplar = new Ejemplar("B-001-1", libro, EjemplarEstado.DISPONIBLE);
-        LocalDate fecha = proximoDiaHabil();
+        LocalDate fecha = proximoDiaHabil(Sede.LIMA_NORTE);
 
         when(libroRepository.findByCodigo("B-001")).thenReturn(Optional.of(libro));
         when(solicitudRepository.findFirstByUsuarioIdAndEjemplarLibroCodigoAndEstadoIn(any(), eq("B-001"), any()))
@@ -90,7 +92,7 @@ class SolicitudServiceTest {
         Usuario docente = usuario(UsuarioTipo.DOCENTE);
         Libro libro = libro();
         Ejemplar ejemplar = new Ejemplar("B-001-1", libro, EjemplarEstado.DISPONIBLE);
-        LocalDate fecha = proximoDiaHabil();
+        LocalDate fecha = proximoDiaHabil(Sede.AREQUIPA);
 
         when(libroRepository.findByCodigo("B-001")).thenReturn(Optional.of(libro));
         when(solicitudRepository.findFirstByUsuarioIdAndEjemplarLibroCodigoAndEstadoIn(any(), eq("B-001"), any()))
@@ -110,9 +112,10 @@ class SolicitudServiceTest {
     @Test
     void adminCannotRequestLoans() {
         Usuario admin = usuario(UsuarioTipo.ADMIN);
+        LocalDate fecha = proximoDiaHabil(Sede.LIMA_NORTE);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> solicitudService.crear(admin, "B-001", proximoDiaHabil().toString(), "10:00", "LIMA_NORTE"));
+                () -> solicitudService.crear(admin, "B-001", fecha.toString(), "10:00", "LIMA_NORTE"));
 
         assertTrue(error.getMessage().contains("administrador"));
         verify(solicitudRepository, never()).save(any(Solicitud.class));
@@ -121,8 +124,8 @@ class SolicitudServiceTest {
     @Test
     void rejectsPickupTimeAlreadyPassed() {
         LocalDate hoy = LocalDate.now();
-        assumeTrue(hoy.getDayOfWeek() != DayOfWeek.SUNDAY);
-        LocalTime inicio = hoy.getDayOfWeek() == DayOfWeek.SATURDAY ? LocalTime.of(9, 0) : LocalTime.of(8, 0);
+        assumeTrue(Sede.LIMA_NORTE.atiende(hoy.getDayOfWeek()));
+        LocalTime inicio = solicitudService.inicioAtencion(Sede.LIMA_NORTE, hoy);
         assumeTrue(LocalTime.now().isAfter(inicio.plusMinutes(30)));
 
         Usuario alumno = usuario(UsuarioTipo.ALUMNO);
@@ -145,7 +148,8 @@ class SolicitudServiceTest {
                 .thenReturn(Optional.of(existente));
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> solicitudService.crear(alumno, "B-001", proximoDiaHabil().toString(), "10:00", "LIMA_NORTE"));
+                () -> solicitudService.crear(alumno, "B-001",
+                        proximoDiaHabil(Sede.LIMA_NORTE).toString(), "10:00", "LIMA_NORTE"));
 
         assertTrue(error.getMessage().contains("Ya tienes una solicitud"));
         verify(solicitudRepository, never()).save(any(Solicitud.class));
@@ -163,20 +167,41 @@ class SolicitudServiceTest {
                 .thenReturn(Optional.empty());
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> solicitudService.crear(alumno, "B-001", proximoDiaHabil().toString(), "10:00", "LIMA_NORTE"));
+                () -> solicitudService.crear(alumno, "B-001",
+                        proximoDiaHabil(Sede.LIMA_NORTE).toString(), "10:00", "LIMA_NORTE"));
 
         assertTrue(error.getMessage().contains("No hay ejemplares disponibles"));
     }
 
     @Test
-    void scheduleIsClosedOnSundayAndShorterOnSaturday() {
+    void scheduleMatchesOfficialUtpHoursPerCampus() {
         LocalDate domingo = proximoDia(DayOfWeek.SUNDAY);
         LocalDate sabado = proximoDia(DayOfWeek.SATURDAY);
+        LocalDate lunes = proximoDia(DayOfWeek.MONDAY);
 
-        assertFalse(solicitudService.esDiaDeAtencion(domingo));
-        assertTrue(solicitudService.horariosDisponibles(domingo).isEmpty());
-        assertEquals(LocalTime.of(9, 0), solicitudService.inicioAtencion(sabado));
-        assertEquals(LocalTime.of(13, 0), solicitudService.finAtencion(sabado));
+        assertFalse(Sede.LIMA_NORTE.atiende(DayOfWeek.SUNDAY));
+        assertTrue(solicitudService.horariosDisponibles(Sede.LIMA_NORTE, domingo).isEmpty());
+        assertEquals(LocalTime.of(8, 0), solicitudService.inicioAtencion(Sede.LIMA_NORTE, sabado));
+        assertEquals(LocalTime.of(22, 0), solicitudService.finAtencion(Sede.LIMA_NORTE, sabado));
+
+        assertEquals(LocalTime.of(14, 0), solicitudService.inicioAtencion(Sede.LIMA_CENTRO, lunes));
+        assertEquals(LocalTime.of(22, 0), solicitudService.finAtencion(Sede.LIMA_CENTRO, lunes));
+
+        assertTrue(Sede.AREQUIPA.atiende(DayOfWeek.SUNDAY));
+        assertEquals(LocalTime.of(7, 30), solicitudService.inicioAtencion(Sede.AREQUIPA, domingo));
+        assertEquals(LocalTime.of(14, 0), solicitudService.finAtencion(Sede.AREQUIPA, domingo));
+    }
+
+    @Test
+    void availableDatesStayInsideTheRequestWindowAndRespectCampusSchedule() {
+        List<LocalDate> fechas = solicitudService.fechasDisponibles(Sede.LIMA_CENTRO);
+
+        assertFalse(fechas.isEmpty());
+        fechas.forEach(fecha -> {
+            assertFalse(fecha.isBefore(LocalDate.now()));
+            assertFalse(fecha.isAfter(LocalDate.now().plusDays(DIAS_ANTICIPACION)));
+            assertFalse(solicitudService.horariosDisponibles(Sede.LIMA_CENTRO, fecha).isEmpty());
+        });
     }
 
     @Test
@@ -185,6 +210,53 @@ class SolicitudServiceTest {
         assertEquals(DIAS_DOCENTE, solicitudService.diasPrestamo(UsuarioTipo.DOCENTE));
         assertEquals(0, solicitudService.diasPrestamo(UsuarioTipo.ADMIN));
         assertEquals(DIAS_ANTICIPACION, solicitudService.getDiasMaximosAnticipacion());
+    }
+
+    @Test
+    void ownerCanCancelPendingRequest() {
+        Usuario propietario = mock(Usuario.class);
+        when(propietario.getId()).thenReturn(1L);
+        Solicitud solicitud = new Solicitud("S-1001", propietario, null,
+                LocalDateTime.now(), SolicitudEstado.PENDIENTE);
+        when(solicitudRepository.findByCodigo("S-1001")).thenReturn(Optional.of(solicitud));
+        when(solicitudRepository.save(any(Solicitud.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Solicitud cancelada = solicitudService.cancelar(propietario, "S-1001");
+
+        assertEquals(SolicitudEstado.CANCELADA, cancelada.getEstado());
+        verify(solicitudRepository).save(solicitud);
+    }
+
+    @Test
+    void userCannotCancelSomeoneElsesRequest() {
+        Usuario propietario = mock(Usuario.class);
+        when(propietario.getId()).thenReturn(1L);
+        Usuario otro = mock(Usuario.class);
+        when(otro.getId()).thenReturn(2L);
+        Solicitud solicitud = new Solicitud("S-1001", propietario, null,
+                LocalDateTime.now(), SolicitudEstado.PENDIENTE);
+        when(solicitudRepository.findByCodigo("S-1001")).thenReturn(Optional.of(solicitud));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> solicitudService.cancelar(otro, "S-1001"));
+
+        assertTrue(error.getMessage().contains("no te pertenece"));
+        assertEquals(SolicitudEstado.PENDIENTE, solicitud.getEstado());
+    }
+
+    @Test
+    void approvedRequestCannotBeCancelled() {
+        Usuario propietario = mock(Usuario.class);
+        when(propietario.getId()).thenReturn(1L);
+        Solicitud solicitud = new Solicitud("S-1001", propietario, null,
+                LocalDateTime.now(), SolicitudEstado.APROBADA);
+        when(solicitudRepository.findByCodigo("S-1001")).thenReturn(Optional.of(solicitud));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> solicitudService.cancelar(propietario, "S-1001"));
+
+        assertTrue(error.getMessage().contains("pendientes"));
+        assertEquals(SolicitudEstado.APROBADA, solicitud.getEstado());
     }
 
     private Usuario usuario(UsuarioTipo tipo) {
@@ -196,9 +268,9 @@ class SolicitudServiceTest {
                 "9780135183957", 2021, new Categoria("Ingeniería de Software"));
     }
 
-    private LocalDate proximoDiaHabil() {
+    private LocalDate proximoDiaHabil(Sede sede) {
         LocalDate fecha = LocalDate.now().plusDays(1);
-        while (fecha.getDayOfWeek() == DayOfWeek.SUNDAY) {
+        while (!sede.atiende(fecha.getDayOfWeek())) {
             fecha = fecha.plusDays(1);
         }
         return fecha;

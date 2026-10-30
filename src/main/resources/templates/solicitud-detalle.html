@@ -75,7 +75,7 @@
 
                     <form id="solicitudForm" th:action="@{/solicitudes}" method="post"
                           th:if="${puedeSolicitar}"
-                          th:attr="data-dias-prestamo=${diasPrestamo},data-hoy=${hoy},data-fecha-maxima=${fechaMaxima}">
+                          th:attr="data-dias-prestamo=${diasPrestamo},data-dias-maximos=${diasMaximosAnticipacion}">
 
                         <input type="hidden" name="libroCodigo" th:value="${book.id}">
 
@@ -85,8 +85,20 @@
                             </label>
                             <select id="sede" name="sede" class="form-select" required>
                                 <option value="">Selecciona una sede</option>
-                                <option th:each="s : ${sedes}" th:value="${s}" th:text="${s.nombre}">Sede</option>
+                                <option th:each="s : ${sedes}"
+                                        th:value="${s}"
+                                        th:text="${s.nombre}"
+                                        th:attr="data-semana-apertura=${s.semanaApertura},
+                                                 data-semana-cierre=${s.semanaCierre},
+                                                 data-sabado-apertura=${s.sabadoApertura},
+                                                 data-sabado-cierre=${s.sabadoCierre},
+                                                 data-domingo-apertura=${s.domingoApertura},
+                                                 data-domingo-cierre=${s.domingoCierre},
+                                                 data-horario=${s.horarioTexto}">Sede</option>
                             </select>
+                            <p id="horarioSede" class="form-text mb-0">
+                                Selecciona una sede para conocer su horario oficial de atención.
+                            </p>
                         </div>
 
                         <div class="row g-3">
@@ -94,24 +106,22 @@
                                 <label for="fechaRecogida" class="form-label fw-semibold">
                                     <i class="bi bi-calendar-event me-1"></i>Fecha de recogida
                                 </label>
-                                <input type="date" id="fechaRecogida" name="fechaRecogida"
-                                       class="form-control" required
-                                       th:value="${hoy}"
-                                       th:attr="min=${hoy},max=${fechaMaxima}">
+                                <select id="fechaRecogida" name="fechaRecogida" class="form-select" required disabled>
+                                    <option value="">Selecciona una sede primero</option>
+                                </select>
                             </div>
                             <div class="col-md-6">
                                 <label for="horaRecogida" class="form-label fw-semibold">
                                     <i class="bi bi-clock me-1"></i>Hora de recogida
                                 </label>
-                                <select id="horaRecogida" name="horaRecogida" class="form-select" required>
-                                    <option value="">Selecciona una hora</option>
-                                    <option th:each="h : ${horarios}" th:value="${h}" th:text="${h}">08:00</option>
+                                <select id="horaRecogida" name="horaRecogida" class="form-select" required disabled>
+                                    <option value="">Selecciona una fecha primero</option>
                                 </select>
                             </div>
                         </div>
 
                         <p id="sinHorario" class="form-text text-danger d-none mt-2">
-                            No quedan horarios disponibles para esa fecha. Elige otro día.
+                            La sede no atiende en la fecha seleccionada o ya no quedan horarios disponibles.
                         </p>
 
                         <div class="utp-note mt-4">
@@ -132,17 +142,22 @@
 
                     <hr class="my-4">
 
-                    <h3 class="utp-h4 mb-2">Horario fijo de recogida</h3>
+                    <h3 class="utp-h4 mb-2">Horarios oficiales por sede</h3>
                     <ul class="small text-muted mb-3">
-                        <li>Lunes a viernes: <strong>08:00 a 20:00</strong></li>
-                        <li>Sábado: <strong>09:00 a 13:00</strong></li>
-                        <li>Domingo: <strong>sin atención</strong></li>
+                        <li th:each="s : ${sedes}">
+                            <strong th:text="${s.nombre}">Sede</strong>:
+                            <span th:text="${s.horarioTexto}">Horario</span>
+                        </li>
                     </ul>
                     <p class="small text-muted mb-0">
                         <i class="bi bi-info-circle me-1"></i>
-                        Solo puedes reservar hasta
+                        La fecha y la hora disponibles se calculan según el horario oficial de la sede
+                        seleccionada. Solo puedes reservar hasta
                         <strong th:text="${diasMaximosAnticipacion}">7</strong> días antes y con al menos
-                        15 minutos de anticipación. Las horas que ya pasaron no se muestran.
+                        15 minutos de anticipación.
+                        <a href="https://www.utp.edu.pe/web/biblioteca" target="_blank" rel="noopener">
+                            Consulta los horarios publicados por la Biblioteca UTP
+                        </a>.
                     </p>
                 </div>
             </div>

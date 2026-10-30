@@ -149,9 +149,14 @@ public class DataSeeder implements CommandLineRunner {
             Solicitud solicitud = new Solicitud(codigos.get(i), usuarios.get(i % usuarios.size()),
                     ejemplares.get((i * 3) % ejemplares.size()),
                     LocalDateTime.now().minusDays(codigos.size() - i), SolicitudEstado.PENDIENTE);
+            Sede sede = Sede.values()[i % Sede.values().length];
             LocalDate fechaRecogida = LocalDate.now().plusDays((i % 5) + 1);
-            solicitud.setSede(Sede.values()[i % Sede.values().length]);
-            solicitud.setFechaRecogida(fechaRecogida.atTime(9 + (i % 4), 0));
+            while (!sede.atiende(fechaRecogida.getDayOfWeek())) {
+                fechaRecogida = fechaRecogida.plusDays(1);
+            }
+            solicitud.setSede(sede);
+            solicitud.setFechaRecogida(fechaRecogida.atTime(
+                    sede.horario(fechaRecogida.getDayOfWeek()).apertura().plusHours(1)));
             solicitud.setFechaDevolucionEstimada(fechaRecogida.plusDays(14));
             solicitudes.add(solicitudRepository.save(solicitud));
         }

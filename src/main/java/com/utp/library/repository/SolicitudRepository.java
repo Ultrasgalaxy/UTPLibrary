@@ -19,4 +19,6 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Long> {
                                                                               Collection<SolicitudEstado> estados);
 
     List<Solicitud> findByEstadoOrderByFechaSolicitudAsc(SolicitudEstado estado);
+
+    List<Solicitud> findByUsuarioIdOrderByFechaSolicitudDesc(Long usuarioId);
 }

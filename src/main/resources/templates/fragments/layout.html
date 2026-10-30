@@ -42,11 +42,18 @@
                             <i class="bi bi-speedometer2 me-1"></i>Panel Admin
                         </a>
                     </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('ALUMNO','DOCENTE')">
+                        <a class="nav-link" th:classappend="${current == 'perfil'} ? 'active'"
+                           th:href="@{/perfil#solicitudes}">
+                            <i class="bi bi-inbox me-1"></i>Mis solicitudes
+                        </a>
+                    </li>
                     <li class="nav-item ms-lg-2" sec:authorize="isAuthenticated()">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="utp-user-badge">
+                            <a th:href="@{/perfil}" class="utp-user-badge text-decoration-none"
+                               title="Ver mi perfil">
                                 <i class="bi bi-person-circle me-1"></i><span sec:authentication="name">usuario</span>
-                            </span>
+                            </a>
                             <form th:action="@{/logout}" method="post" class="m-0">
                                 <button type="submit" class="btn btn-outline-light btn-sm px-3">
                                     <i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión

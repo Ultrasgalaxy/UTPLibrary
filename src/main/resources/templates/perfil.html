@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Mi perfil')}"></head>
+<body>
+
+<th:block th:replace="~{fragments/layout :: navbar('perfil')}"></th:block>
+
+<section class="utp-page-header">
+    <div class="container">
+        <p class="utp-eyebrow mb-2">Mi perfil</p>
+        <h1>Hola, <span th:text="${usuario.nombre}">Usuario</span></h1>
+        <p class="mb-0">Consulta tus datos y monitorea el estado de tus solicitudes de préstamo.</p>
+    </div>
+</section>
+
+<section class="utp-section pt-4">
+    <div class="container">
+        <div class="row g-4">
+
+            <div class="col-lg-4">
+                <div class="utp-card h-100">
+                    <div class="utp-auth-icon mb-3"><i class="bi bi-person-circle"></i></div>
+                    <h2 class="utp-h3 mb-1" th:text="${usuario.nombre}">Nombre</h2>
+                    <p class="text-muted mb-3" th:text="${usuario.correo}">correo@utp.edu.pe</p>
+
+                    <dl class="row small mb-0">
+                        <dt class="col-5 text-muted">Código</dt>
+                        <dd class="col-7" th:text="${usuario.codigo}">U-001</dd>
+                        <dt class="col-5 text-muted">Tipo de usuario</dt>
+                        <dd class="col-7" th:text="${usuario.tipo}">ALUMNO</dd>
+                    </dl>
+
+                    <div class="utp-note mt-4">
+                        <p class="small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Las solicitudes pendientes pueden cancelarse desde la pestaña
+                            <strong>Mis solicitudes</strong>.
+                        </p>
+                    </div>
+
+                    <a class="btn utp-btn-outline w-100 mt-3" th:href="@{/catalog}">
+                        <i class="bi bi-journal-text me-1"></i>Ir al catálogo
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="utp-card h-100">
+                    <ul class="nav nav-tabs mb-4" id="perfilTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="datos-tab" data-bs-toggle="tab"
+                                    data-bs-target="#datos" type="button" role="tab"
+                                    aria-controls="datos" aria-selected="true">
+                                <i class="bi bi-person-vcard me-1"></i>Mis datos
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="solicitudes-tab" data-bs-toggle="tab"
+                                    data-bs-target="#solicitudes" type="button" role="tab"
+                                    aria-controls="solicitudes" aria-selected="false">
+                                <i class="bi bi-inbox me-1"></i>Mis solicitudes
+                                <span class="badge text-bg-secondary ms-1"
+                                      th:text="${#lists.size(solicitudes)}">0</span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="perfilTabsContent">
+
+                        <div class="tab-pane fade show active" id="datos" role="tabpanel"
+                             aria-labelledby="datos-tab">
+                            <h3 class="utp-h4 mb-3">Datos universitarios</h3>
+                            <p class="text-muted">
+                                Estos datos provienen de tu cuenta institucional y no necesitas
+                                ingresarlos nuevamente al solicitar un préstamo.
+                            </p>
+                            <dl class="row mb-0">
+                                <dt class="col-sm-4 text-muted">Nombre completo</dt>
+                                <dd class="col-sm-8" th:text="${usuario.nombre}">Nombre</dd>
+
+                                <dt class="col-sm-4 text-muted">Código universitario</dt>
+                                <dd class="col-sm-8" th:text="${usuario.codigo}">U-001</dd>
+
+                                <dt class="col-sm-4 text-muted">Correo institucional</dt>
+                                <dd class="col-sm-8" th:text="${usuario.correo}">correo@utp.edu.pe</dd>
+
+                                <dt class="col-sm-4 text-muted">Rol</dt>
+                                <dd class="col-sm-8" th:text="${usuario.tipo}">ALUMNO</dd>
+                            </dl>
+
+                            <div class="utp-note mt-4" sec:authorize="hasRole('ADMIN')">
+                                Como administrador puedes consultar el catálogo y gestionar las
+                                solicitudes desde el
+                                <a th:href="@{/admin}">panel de administración</a>.
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="solicitudes" role="tabpanel"
+                             aria-labelledby="solicitudes-tab">
+
+                            <div class="alert alert-success" th:if="${exito}" th:text="${exito}"></div>
+                            <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+                            <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2"
+                                 th:if="${#lists.isEmpty(solicitudes)}">
+                                <i class="bi bi-inbox"></i>
+                                Todavía no has registrado solicitudes de préstamo.
+                                <a th:href="@{/catalog}">Explora el catálogo</a>.
+                            </div>
+
+                            <div class="table-responsive" th:unless="${#lists.isEmpty(solicitudes)}">
+                                <table class="table align-middle mb-0">
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">Código</th>
+                                        <th scope="col">Libro</th>
+                                        <th scope="col">Sede</th>
+                                        <th scope="col">Recogida</th>
+                                        <th scope="col">Devolución</th>
+                                        <th scope="col">Estado</th>
+                                        <th scope="col" class="text-end">Acción</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="s : ${solicitudes}">
+                                        <td><span class="utp-chip" th:text="${s.codigo}">S-1008</span></td>
+                                        <td>
+                                            <strong class="d-block" th:text="${s.libro}">Título</strong>
+                                            <small class="text-muted" th:text="${s.autor}">Autor</small>
+                                        </td>
+                                        <td th:text="${s.sede}">Lima Norte</td>
+                                        <td th:text="${s.fechaRecogida}">30/10/2026 10:00</td>
+                                        <td th:text="${s.fechaDevolucion}">13/11/2026</td>
+                                        <td>
+                                            <span class="badge"
+                                                  th:classappend="${s.estadoClase}"
+                                                  th:text="${s.estadoTexto}">Pendiente</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a class="btn btn-outline-secondary btn-sm"
+                                               th:href="@{/solicitudes/{codigo}(codigo=${s.codigo})}">
+                                                <i class="bi bi-eye me-1"></i>Ver
+                                            </a>
+                                            <form th:if="${s.cancelable}"
+                                                  th:action="@{/solicitudes/{codigo}/cancelar(codigo=${s.codigo})}"
+                                                  method="post" class="d-inline"
+                                                  onsubmit="return confirm('¿Seguro que deseas cancelar esta solicitud?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    <i class="bi bi-x-circle me-1"></i>Cancelar
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <p class="small text-muted mt-3 mb-0">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Solo las solicitudes en estado pendiente pueden cancelarse.
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/utp-library.js}"></script>
+</body>
+</html>

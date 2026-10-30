@@ -3,6 +3,7 @@ package com.utp.library.controller;
 import com.utp.library.model.Book;
 import com.utp.library.model.Sede;
 import com.utp.library.model.Solicitud;
+import com.utp.library.model.SolicitudEstado;
 import com.utp.library.model.Usuario;
 import com.utp.library.model.UsuarioTipo;
 import com.utp.library.repository.UsuarioRepository;
@@ -10,6 +11,7 @@ import com.utp.library.service.CatalogService;
 import com.utp.library.service.SolicitudService;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -70,7 +72,6 @@ public class SolicitudController {
         model.addAttribute(
                 "fechaMaxima", hoy.plusDays(solicitudService.getDiasMaximosAnticipacion()));
         model.addAttribute("diasMaximosAnticipacion", solicitudService.getDiasMaximosAnticipacion());
-        model.addAttribute("horarios", puedeSolicitar ? solicitudService.horariosDisponibles(hoy) : List.of());
         model.addAttribute("sedes", Sede.values());
         model.addAttribute("activePage", "catalog");
         return "solicitud-detalle";
@@ -126,8 +127,139 @@ public class SolicitudController {
         return "solicitud-confirmacion";
     }
 
+    @GetMapping("/perfil")
+    public String perfil(Authentication authentication, Model model) {
+        Usuario usuario = usuarioActual(authentication);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("solicitudes", buildSolicitudesPerfil(solicitudService.solicitudesDe(usuario)));
+        model.addAttribute("activePage", "perfil");
+        return "perfil";
+    }
+
+    @PreAuthorize("hasAnyRole('ALUMNO','DOCENTE')")
+    @PostMapping("/solicitudes/{codigo}/cancelar")
+    public String cancelarSolicitud(@PathVariable String codigo, Authentication authentication,
+                                    RedirectAttributes redirectAttributes) {
+        Usuario usuario = usuarioActual(authentication);
+        try {
+            solicitudService.cancelar(usuario, codigo);
+            redirectAttributes.addFlashAttribute("exito",
+                    "La solicitud " + codigo + " fue cancelada correctamente.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/perfil#solicitudes";
+    }
+
+    private List<SolicitudPerfil> buildSolicitudesPerfil(List<Solicitud> solicitudes) {
+        List<SolicitudPerfil> resultado = new ArrayList<>();
+        for (Solicitud solicitud : solicitudes) {
+            resultado.add(new SolicitudPerfil(
+                    solicitud.getCodigo(),
+                    solicitud.getEjemplar().getLibro().getTitulo(),
+                    solicitud.getEjemplar().getLibro().getAutor(),
+                    solicitud.getSede() != null ? solicitud.getSede().getNombre() : "Por confirmar",
+                    solicitud.getFechaRecogida() != null
+                            ? solicitud.getFechaRecogida().format(FORMATO_FECHA_HORA) : "Por confirmar",
+                    solicitud.getFechaDevolucionEstimada() != null
+                            ? solicitud.getFechaDevolucionEstimada().format(FORMATO_FECHA) : "Por confirmar",
+                    solicitud.getEstado(),
+                    estadoTexto(solicitud.getEstado()),
+                    estadoClase(solicitud.getEstado()),
+                    solicitud.getEstado() == SolicitudEstado.PENDIENTE));
+        }
+        return resultado;
+    }
+
+    private String estadoTexto(SolicitudEstado estado) {
+        return switch (estado) {
+            case PENDIENTE -> "Pendiente";
+            case APROBADA -> "Aprobada";
+            case CANCELADA -> "Cancelada";
+            case ENTREGADA -> "Entregada";
+        };
+    }
+
+    private String estadoClase(SolicitudEstado estado) {
+        return switch (estado) {
+            case PENDIENTE -> "text-bg-warning";
+            case APROBADA -> "text-bg-success";
+            case CANCELADA -> "text-bg-secondary";
+            case ENTREGADA -> "text-bg-info";
+        };
+    }
+
     private Usuario usuarioActual(Authentication authentication) {
         return usuarioRepository.findByCorreo(authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no autenticado"));
+    }
+
+    public static class SolicitudPerfil {
+        private final String codigo;
+        private final String libro;
+        private final String autor;
+        private final String sede;
+        private final String fechaRecogida;
+        private final String fechaDevolucion;
+        private final SolicitudEstado estado;
+        private final String estadoTexto;
+        private final String estadoClase;
+        private final boolean cancelable;
+
+        public SolicitudPerfil(String codigo, String libro, String autor, String sede,
+                               String fechaRecogida, String fechaDevolucion,
+                               SolicitudEstado estado, String estadoTexto, String estadoClase,
+                               boolean cancelable) {
+            this.codigo = codigo;
+            this.libro = libro;
+            this.autor = autor;
+            this.sede = sede;
+            this.fechaRecogida = fechaRecogida;
+            this.fechaDevolucion = fechaDevolucion;
+            this.estado = estado;
+            this.estadoTexto = estadoTexto;
+            this.estadoClase = estadoClase;
+            this.cancelable = cancelable;
+        }
+
+        public String getCodigo() {
+            return codigo;
+        }
+
+        public String getLibro() {
+            return libro;
+        }
+
+        public String getAutor() {
+            return autor;
+        }
+
+        public String getSede() {
+            return sede;
+        }
+
+        public String getFechaRecogida() {
+            return fechaRecogida;
+        }
+
+        public String getFechaDevolucion() {
+            return fechaDevolucion;
+        }
+
+        public SolicitudEstado getEstado() {
+            return estado;
+        }
+
+        public String getEstadoTexto() {
+            return estadoTexto;
+        }
+
+        public String getEstadoClase() {
+            return estadoClase;
+        }
+
+        public boolean isCancelable() {
+            return cancelable;
+        }
     }
 }
