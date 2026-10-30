@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Catálogo')}"></head>
 <body>
 
@@ -57,12 +58,12 @@
                                 <i class="bi" th:classappend="${book.available} ? ' bi-check-circle-fill' : ' bi-clock-fill'"></i>
                                 <span th:text="${book.available} ? 'Disponible' : 'En préstamo'">Disponible</span>
                             </span>
-                            <button type="button" class="btn utp-btn-outline btn-sm"
-                                    data-bs-toggle="tooltip" data-bs-title="Disponible próximamente"
-                                    th:attr="data-title-short=${book.title}"
-                                    onclick="utpLibrary.bookAction(this)">
-                                <i class="bi bi-pencil-square me-1"></i>Solicitar
-                            </button>
+                            <a class="btn utp-btn-outline btn-sm"
+                               th:href="@{/catalog/{codigo}(codigo=${book.id})}">
+                                <i class="bi bi-journal-check me-1"></i>
+                                <span sec:authorize="hasRole('ADMIN')">Ver detalle</span>
+                                <span sec:authorize="hasAnyRole('ALUMNO','DOCENTE')">Solicitar</span>
+                            </a>
                         </div>
                     </div>
                 </article>
@@ -76,25 +77,6 @@
         </div>
     </div>
 </section>
-
-<div class="modal fade" id="bookModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content utp-modal">
-            <div class="modal-header">
-                <h5 class="modal-title">Solicitud de préstamo</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body">
-                <p class="mb-2"><strong id="modalBookTitle">Título</strong></p>
-                <p class="small text-muted mb-3">Aún no implementado.</p>
-                <p class="small mb-0"><i class="bi bi-info-circle me-1"></i>Aún no implementado.</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-            </div>
-        </div>
-    </div>
-</div>
 
 <th:block th:replace="~{fragments/layout :: footer}"></th:block>
 

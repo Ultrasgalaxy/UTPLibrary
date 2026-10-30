@@ -4,6 +4,7 @@ const utpLibrary = (function () {
         initTooltips();
         initBookGrid();
         initAdminNav();
+        initSolicitudForm();
     }
 
     function initTooltips() {
@@ -91,22 +92,114 @@ const utpLibrary = (function () {
         });
     }
 
-    function bookAction(button) {
-        const card = button.closest('.utp-book-card');
-        const title = card ? card.dataset.title : 'Título';
-        const modalTitle = document.getElementById('modalBookTitle');
-        if (modalTitle) {
-            modalTitle.textContent = title;
+    function initSolicitudForm() {
+        const form = document.getElementById('solicitudForm');
+        if (!form) {
+            return;
         }
-        const modalEl = document.getElementById('bookModal');
-        if (window.bootstrap && modalEl) {
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+        const fechaInput = document.getElementById('fechaRecogida');
+        const horaSelect = document.getElementById('horaRecogida');
+        const sinHorario = document.getElementById('sinHorario');
+        const btnSolicitar = document.getElementById('btnSolicitar');
+        const fechaDevolucion = document.getElementById('fechaDevolucion');
+        const diasPrestamo = parseInt(form.dataset.diasPrestamo || '0', 10);
+
+        if (!fechaInput || !horaSelect) {
+            return;
         }
+
+        function parseFecha(value) {
+            if (!value) {
+                return null;
+            }
+            const partes = value.split('-').map(Number);
+            if (partes.length !== 3 || partes.some(isNaN)) {
+                return null;
+            }
+            return new Date(partes[0], partes[1] - 1, partes[2]);
+        }
+
+        function esHoy(fecha) {
+            const hoy = new Date();
+            return fecha.getFullYear() === hoy.getFullYear()
+                && fecha.getMonth() === hoy.getMonth()
+                && fecha.getDate() === hoy.getDate();
+        }
+
+        function construirHorarios(fecha) {
+            const dia = fecha.getDay();
+            if (dia === 0) {
+                return [];
+            }
+
+            const inicio = dia === 6 ? 9 * 60 : 8 * 60;
+            const fin = dia === 6 ? 13 * 60 : 20 * 60;
+            const ahora = new Date();
+            const limite = new Date(ahora.getTime() + 15 * 60 * 1000);
+            const horarios = [];
+
+            for (let minuto = inicio; minuto <= fin - 30; minuto += 30) {
+                if (esHoy(fecha)) {
+                    const slot = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate(),
+                        Math.floor(minuto / 60), minuto % 60);
+                    if (slot <= limite) {
+                        continue;
+                    }
+                }
+                const hh = String(Math.floor(minuto / 60)).padStart(2, '0');
+                const mm = String(minuto % 60).padStart(2, '0');
+                horarios.push(hh + ':' + mm);
+            }
+            return horarios;
+        }
+
+        function actualizarDevolucion(fecha) {
+            if (!fechaDevolucion || !fecha || diasPrestamo <= 0) {
+                return;
+            }
+            const devolucion = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + diasPrestamo);
+            const dd = String(devolucion.getDate()).padStart(2, '0');
+            const mm = String(devolucion.getMonth() + 1).padStart(2, '0');
+            const yyyy = devolucion.getFullYear();
+            fechaDevolucion.textContent = dd + '/' + mm + '/' + yyyy;
+        }
+
+        function actualizarHorarios() {
+            const fecha = parseFecha(fechaInput.value);
+            horaSelect.innerHTML = '<option value="">Selecciona una hora</option>';
+
+            if (!fecha) {
+                if (sinHorario) {
+                    sinHorario.classList.add('d-none');
+                }
+                return;
+            }
+
+            const horarios = construirHorarios(fecha);
+            horarios.forEach(function (hora) {
+                const opcion = document.createElement('option');
+                opcion.value = hora;
+                opcion.textContent = hora;
+                horaSelect.appendChild(opcion);
+            });
+
+            const sinDisponibles = horarios.length === 0;
+            if (sinHorario) {
+                sinHorario.classList.toggle('d-none', !sinDisponibles);
+            }
+            if (btnSolicitar) {
+                btnSolicitar.disabled = sinDisponibles;
+            }
+            actualizarDevolucion(fecha);
+        }
+
+        fechaInput.addEventListener('change', actualizarHorarios);
+        actualizarHorarios();
     }
 
     return {
-        init: init,
-        bookAction: bookAction
+        init: init
     };
 })();
 

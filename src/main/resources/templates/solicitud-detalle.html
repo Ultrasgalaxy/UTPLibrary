@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Solicitud de préstamo')}"></head>
+<body>
+
+<th:block th:replace="~{fragments/layout :: navbar('catalog')}"></th:block>
+
+<section class="utp-page-header">
+    <div class="container">
+        <p class="utp-eyebrow mb-2">Solicitud de préstamo</p>
+        <h1>Reserva tu ejemplar</h1>
+        <p class="mb-0">Revisa los requisitos, elige la sede y el horario de recogida física.</p>
+    </div>
+</section>
+
+<section class="utp-section pt-4">
+    <div class="container">
+        <div class="row g-4">
+
+            <div class="col-lg-5">
+                <article class="utp-book-card h-100">
+                    <div class="utp-book-cover" th:classappend="${!disponible} ? ' utp-book-cover-muted'">
+                        <i class="bi bi-book"></i>
+                        <span class="utp-book-initials" th:text="${#strings.substring(book.title, 0, 1)}">T</span>
+                    </div>
+                    <div class="utp-book-body">
+                        <span class="utp-chip" th:text="${book.category}">Categoría</span>
+                        <h2 class="utp-book-title mt-2 mb-1" th:text="${book.title}">Título del libro</h2>
+                        <p class="utp-book-meta mb-3" th:text="${book.author}">Autor</p>
+
+                        <dl class="row small mb-3">
+                            <dt class="col-4 text-muted">Código</dt>
+                            <dd class="col-8" th:text="${book.id}">B-001</dd>
+                            <dt class="col-4 text-muted">Año</dt>
+                            <dd class="col-8" th:text="${book.year}">2021</dd>
+                            <dt class="col-4 text-muted">ISBN</dt>
+                            <dd class="col-8" th:text="${book.isbn}">978...</dd>
+                        </dl>
+
+                        <span class="utp-badge-avail" th:classappend="${disponible} ? ' available' : ' loaned'">
+                            <i class="bi" th:classappend="${disponible} ? ' bi-check-circle-fill' : ' bi-clock-fill'"></i>
+                            <span th:text="${disponible} ? 'Disponible para solicitar' : 'Sin ejemplares disponibles'">Disponible</span>
+                        </span>
+                    </div>
+                </article>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="utp-card h-100">
+                    <h2 class="utp-h2 mb-1">Requisitos de la solicitud</h2>
+                    <p class="text-muted mb-4">
+                        La fecha y la hora que elijas son para la <strong>recogida física</strong> del libro
+                        en la sede seleccionada.
+                    </p>
+
+                    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+                    <div class="alert alert-info" th:if="${esAdmin}">
+                        <i class="bi bi-shield-lock me-1"></i>
+                        Como administrador puedes consultar el libro, pero no registrar solicitudes de préstamo.
+                    </div>
+
+                    <div class="alert alert-warning" th:if="${!disponible}">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        En este momento no hay ejemplares disponibles de este libro. Vuelve a intentarlo más tarde.
+                    </div>
+
+                    <div class="alert alert-warning" th:if="${solicitudExistente != null}">
+                        <i class="bi bi-clock-history me-1"></i>
+                        Ya tienes una solicitud activa para este libro.
+                        Código:
+                        <a th:href="@{/solicitudes/{codigo}(codigo=${solicitudExistente.codigo})}"
+                           th:text="${solicitudExistente.codigo}">S-1008</a>.
+                    </div>
+
+                    <form id="solicitudForm" th:action="@{/solicitudes}" method="post"
+                          th:if="${puedeSolicitar}"
+                          th:attr="data-dias-prestamo=${diasPrestamo},data-hoy=${hoy},data-fecha-maxima=${fechaMaxima}">
+
+                        <input type="hidden" name="libroCodigo" th:value="${book.id}">
+
+                        <div class="mb-3">
+                            <label for="sede" class="form-label fw-semibold">
+                                <i class="bi bi-geo-alt me-1"></i>Sede de recogida
+                            </label>
+                            <select id="sede" name="sede" class="form-select" required>
+                                <option value="">Selecciona una sede</option>
+                                <option th:each="s : ${sedes}" th:value="${s}" th:text="${s.nombre}">Sede</option>
+                            </select>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="fechaRecogida" class="form-label fw-semibold">
+                                    <i class="bi bi-calendar-event me-1"></i>Fecha de recogida
+                                </label>
+                                <input type="date" id="fechaRecogida" name="fechaRecogida"
+                                       class="form-control" required
+                                       th:value="${hoy}"
+                                       th:attr="min=${hoy},max=${fechaMaxima}">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="horaRecogida" class="form-label fw-semibold">
+                                    <i class="bi bi-clock me-1"></i>Hora de recogida
+                                </label>
+                                <select id="horaRecogida" name="horaRecogida" class="form-select" required>
+                                    <option value="">Selecciona una hora</option>
+                                    <option th:each="h : ${horarios}" th:value="${h}" th:text="${h}">08:00</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <p id="sinHorario" class="form-text text-danger d-none mt-2">
+                            No quedan horarios disponibles para esa fecha. Elige otro día.
+                        </p>
+
+                        <div class="utp-note mt-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-hourglass-split me-1"></i>Plazo máximo de devolución</span>
+                                <strong th:text="${diasPrestamo} + ' días'">14 días</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span><i class="bi bi-calendar-check me-1"></i>Devolución estimada</span>
+                                <strong id="fechaDevolucion" th:text="${fechaDevolucionTexto}">30/10/2026</strong>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btnSolicitar" class="btn utp-btn-accent w-100 mt-4">
+                            <i class="bi bi-send-check me-1"></i>Confirmar solicitud
+                        </button>
+                    </form>
+
+                    <hr class="my-4">
+
+                    <h3 class="utp-h4 mb-2">Horario fijo de recogida</h3>
+                    <ul class="small text-muted mb-3">
+                        <li>Lunes a viernes: <strong>08:00 a 20:00</strong></li>
+                        <li>Sábado: <strong>09:00 a 13:00</strong></li>
+                        <li>Domingo: <strong>sin atención</strong></li>
+                    </ul>
+                    <p class="small text-muted mb-0">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Solo puedes reservar hasta
+                        <strong th:text="${diasMaximosAnticipacion}">7</strong> días antes y con al menos
+                        15 minutos de anticipación. Las horas que ya pasaron no se muestran.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/utp-library.js}"></script>
+</body>
+</html>

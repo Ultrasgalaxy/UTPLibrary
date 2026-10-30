@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -35,6 +36,12 @@ public class Solicitud {
     private LocalDateTime fechaSolicitud;
 
     private LocalDateTime fechaRecogida;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 50)
+    private Sede sede;
+
+    private LocalDate fechaDevolucionEstimada;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -76,6 +83,14 @@ public class Solicitud {
         return fechaRecogida;
     }
 
+    public Sede getSede() {
+        return sede;
+    }
+
+    public LocalDate getFechaDevolucionEstimada() {
+        return fechaDevolucionEstimada;
+    }
+
     public SolicitudEstado getEstado() {
         return estado;
     }
@@ -98,6 +113,14 @@ public class Solicitud {
 
     public void setFechaRecogida(LocalDateTime fechaRecogida) {
         this.fechaRecogida = fechaRecogida;
+    }
+
+    public void setSede(Sede sede) {
+        this.sede = sede;
+    }
+
+    public void setFechaDevolucionEstimada(LocalDate fechaDevolucionEstimada) {
+        this.fechaDevolucionEstimada = fechaDevolucionEstimada;
     }
 
     public void setEstado(SolicitudEstado estado) {

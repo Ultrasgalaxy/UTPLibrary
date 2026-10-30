@@ -3,6 +3,7 @@ package com.utp.library.controller;
 import com.utp.library.model.Book;
 import com.utp.library.model.Prestamo;
 import com.utp.library.model.PrestamoEstado;
+import com.utp.library.model.Solicitud;
 import com.utp.library.model.SolicitudEstado;
 import com.utp.library.repository.DevolucionRepository;
 import com.utp.library.repository.PrestamoRepository;
@@ -12,6 +13,7 @@ import com.utp.library.service.CatalogService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,9 +55,30 @@ public class AdminController {
         model.addAttribute("loansThisMonth", prestamoRepository.countByFechaPrestamoBetween(monthStart, monthEnd));
         model.addAttribute("returnsThisMonth", devolucionRepository.countByFechaDevolucionBetween(monthStart, monthEnd));
         model.addAttribute("recentLoans", buildRecentLoans(prestamoRepository.findTop5ByOrderByFechaPrestamoDesc()));
+        model.addAttribute("solicitudesPendientes",
+                buildSolicitudesPendientes(
+                        solicitudRepository.findByEstadoOrderByFechaSolicitudAsc(SolicitudEstado.PENDIENTE)));
         model.addAttribute("books", books);
         model.addAttribute("activePage", "admin");
         return "admin";
+    }
+
+    private List<SolicitudResumen> buildSolicitudesPendientes(List<Solicitud> solicitudes) {
+        DateTimeFormatter fechaHora = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        DateTimeFormatter fecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        List<SolicitudResumen> resumenes = new ArrayList<>();
+        for (Solicitud solicitud : solicitudes) {
+            resumenes.add(new SolicitudResumen(
+                    solicitud.getCodigo(),
+                    solicitud.getUsuario().getNombre(),
+                    solicitud.getEjemplar().getLibro().getTitulo(),
+                    solicitud.getSede() != null ? solicitud.getSede().getNombre() : "Por confirmar",
+                    solicitud.getFechaRecogida() != null
+                            ? solicitud.getFechaRecogida().format(fechaHora) : "Por confirmar",
+                    solicitud.getFechaDevolucionEstimada() != null
+                            ? solicitud.getFechaDevolucionEstimada().format(fecha) : "Por confirmar"));
+        }
+        return resumenes;
     }
 
     private Map<String, Object[]> buildRecentLoans(List<Prestamo> prestamos) {
@@ -78,5 +101,48 @@ public class AdminController {
             case ACTIVO, ATRASADO -> "En préstamo";
             case DEVUELTO -> "Devuelto";
         };
+    }
+
+    public static class SolicitudResumen {
+        private final String codigo;
+        private final String usuario;
+        private final String libro;
+        private final String sede;
+        private final String fechaRecogida;
+        private final String fechaDevolucion;
+
+        public SolicitudResumen(String codigo, String usuario, String libro, String sede,
+                                String fechaRecogida, String fechaDevolucion) {
+            this.codigo = codigo;
+            this.usuario = usuario;
+            this.libro = libro;
+            this.sede = sede;
+            this.fechaRecogida = fechaRecogida;
+            this.fechaDevolucion = fechaDevolucion;
+        }
+
+        public String getCodigo() {
+            return codigo;
+        }
+
+        public String getUsuario() {
+            return usuario;
+        }
+
+        public String getLibro() {
+            return libro;
+        }
+
+        public String getSede() {
+            return sede;
+        }
+
+        public String getFechaRecogida() {
+            return fechaRecogida;
+        }
+
+        public String getFechaDevolucion() {
+            return fechaDevolucion;
+        }
     }
 }

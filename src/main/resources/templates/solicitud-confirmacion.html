@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Solicitud registrada')}"></head>
+<body>
+
+<th:block th:replace="~{fragments/layout :: navbar('catalog')}"></th:block>
+
+<section class="utp-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <div class="utp-auth-card text-center">
+                    <div class="utp-auth-icon"><i class="bi bi-check-circle"></i></div>
+                    <p class="utp-eyebrow mb-2">Solicitud registrada</p>
+                    <h1 class="utp-h2 mb-2">Tu solicitud fue enviada</h1>
+                    <p class="text-muted mb-3">
+                        El administrador revisará la solicitud. Conserva el código para cualquier consulta.
+                    </p>
+                    <span class="utp-chip fs-6" th:text="${solicitud.codigo}">S-1008</span>
+                </div>
+
+                <div class="utp-card mt-4">
+                    <h2 class="utp-h3 mb-3">Detalle de la solicitud</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted">Libro</dt>
+                        <dd class="col-sm-8" th:text="${solicitud.ejemplar.libro.titulo}">Título</dd>
+
+                        <dt class="col-sm-4 text-muted">Autor</dt>
+                        <dd class="col-sm-8" th:text="${solicitud.ejemplar.libro.autor}">Autor</dd>
+
+                        <dt class="col-sm-4 text-muted">Sede de recogida</dt>
+                        <dd class="col-sm-8" th:text="${sedeTexto}">Lima Norte</dd>
+
+                        <dt class="col-sm-4 text-muted">Fecha y hora de recogida</dt>
+                        <dd class="col-sm-8" th:text="${fechaRecogidaTexto}">30/10/2026 10:00</dd>
+
+                        <dt class="col-sm-4 text-muted">Devolución estimada</dt>
+                        <dd class="col-sm-8" th:text="${fechaDevolucionTexto}">13/11/2026</dd>
+
+                        <dt class="col-sm-4 text-muted">Estado</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge text-bg-warning" th:text="${solicitud.estado}">PENDIENTE</span>
+                        </dd>
+                    </dl>
+                </div>
+
+                <div class="utp-note mt-4">
+                    <p class="mb-2"><strong>Recuerda:</strong></p>
+                    <ul class="mb-0 small">
+                        <li>Preséntate en la sede elegida con tu carné universitario.</li>
+                        <li>Llega unos 10 minutos antes de la hora indicada.</li>
+                        <li>El plazo de devolución empieza a contar desde la fecha de recogida.</li>
+                        <li>Si no recoges el libro en la fecha indicada, la solicitud podría cancelarse.</li>
+                    </ul>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <a class="btn utp-btn-accent" th:href="@{/catalog}">
+                        <i class="bi bi-journal-text me-1"></i>Volver al catálogo
+                    </a>
+                    <a class="btn btn-outline-secondary" th:href="@{/}">
+                        <i class="bi bi-house-door me-1"></i>Ir al inicio
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/utp-library.js}"></script>
+</body>
+</html>

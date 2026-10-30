@@ -31,6 +31,15 @@ public class CatalogService {
                 .toList();
     }
 
+    public Book getBook(String codigo) {
+        return toBook(getLibro(codigo));
+    }
+
+    public Libro getLibro(String codigo) {
+        return libroRepository.findByCodigo(codigo)
+                .orElseThrow(() -> new IllegalArgumentException("El libro solicitado no existe."));
+    }
+
     public List<String> getCategories() {
         return categoriaRepository.findAll(Sort.by("nombre")).stream()
                 .map(Categoria::getNombre)

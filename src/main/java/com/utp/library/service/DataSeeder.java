@@ -7,6 +7,7 @@ import com.utp.library.model.EjemplarEstado;
 import com.utp.library.model.Libro;
 import com.utp.library.model.Prestamo;
 import com.utp.library.model.PrestamoEstado;
+import com.utp.library.model.Sede;
 import com.utp.library.model.Solicitud;
 import com.utp.library.model.SolicitudEstado;
 import com.utp.library.model.Usuario;
@@ -18,6 +19,7 @@ import com.utp.library.repository.LibroRepository;
 import com.utp.library.repository.PrestamoRepository;
 import com.utp.library.repository.SolicitudRepository;
 import com.utp.library.repository.UsuarioRepository;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -144,9 +146,14 @@ public class DataSeeder implements CommandLineRunner {
         List<String> codigos = List.of("S-1001", "S-1002", "S-1003", "S-1004", "S-1005", "S-1006", "S-1007");
         List<Solicitud> solicitudes = new ArrayList<>();
         for (int i = 0; i < codigos.size(); i++) {
-            solicitudes.add(solicitudRepository.save(new Solicitud(codigos.get(i), usuarios.get(i % usuarios.size()),
+            Solicitud solicitud = new Solicitud(codigos.get(i), usuarios.get(i % usuarios.size()),
                     ejemplares.get((i * 3) % ejemplares.size()),
-                    LocalDateTime.now().minusDays(codigos.size() - i), SolicitudEstado.PENDIENTE)));
+                    LocalDateTime.now().minusDays(codigos.size() - i), SolicitudEstado.PENDIENTE);
+            LocalDate fechaRecogida = LocalDate.now().plusDays((i % 5) + 1);
+            solicitud.setSede(Sede.values()[i % Sede.values().length]);
+            solicitud.setFechaRecogida(fechaRecogida.atTime(9 + (i % 4), 0));
+            solicitud.setFechaDevolucionEstimada(fechaRecogida.plusDays(14));
+            solicitudes.add(solicitudRepository.save(solicitud));
         }
         return solicitudes;
     }
