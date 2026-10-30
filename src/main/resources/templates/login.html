@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Iniciar sesión')}"></head>
+<body>
+
+<th:block th:replace="~{fragments/layout :: navbar('login')}"></th:block>
+
+<section class="utp-auth">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-5 col-md-7">
+                <div class="utp-auth-card">
+                    <div class="text-center mb-4">
+                        <div class="utp-auth-icon"><i class="bi bi-person-lock"></i></div>
+                        <h2 class="utp-h2 mb-1">Iniciar sesión</h2>
+                        <p class="text-muted mb-0">Ingresa con tu usuario y contraseña</p>
+                    </div>
+
+                    <div class="alert alert-danger py-2" th:if="${param.error}">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Usuario o contraseña incorrectos. Verifica tus datos e inténtalo de nuevo.
+                    </div>
+                    <div class="alert alert-success py-2" th:if="${param.logout}">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Tu sesión se cerró correctamente.
+                    </div>
+
+                    <form class="utp-login-form" method="post" th:action="@{/login}">
+                        <div class="mb-3">
+                            <label class="form-label" for="username">Usuario</label>
+                            <div class="input-group">
+                                <span class="input-group-text utp-input-group-text"><i class="bi bi-person"></i></span>
+                                <input type="text" id="username" name="username" class="form-control"
+                                       placeholder="Escribe tu usuario" required autofocus>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="password">Contraseña</label>
+                            <div class="input-group">
+                                <span class="input-group-text utp-input-group-text"><i class="bi bi-key"></i></span>
+                                <input type="password" id="password" name="password" class="form-control"
+                                       placeholder="••••••••" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn utp-btn-accent w-100 btn-lg">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Ingresar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/utp-library.js}"></script>
+</body>
+</html>

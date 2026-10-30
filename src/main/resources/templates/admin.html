@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Panel de administración')}"></head>
+<body>
+
+<th:block th:replace="~{fragments/layout :: navbar('admin')}"></th:block>
+
+<section class="utp-page-header utp-page-header-admin">
+    <div class="container">
+        <p class="utp-eyebrow mb-2">Panel de administración</p>
+        <h1>Administración de UTP Library</h1>
+        <p class="mb-0">Gestiona el inventario de la biblioteca. Página exclusiva del rol Administrador.</p>
+    </div>
+</section>
+
+<section class="utp-section pt-4">
+    <div class="container">
+        <div class="row g-4">
+
+            <div class="col-lg-3">
+                <div class="utp-admin-nav card card-body h-100" id="adminNav">
+                    <nav class="nav nav-pills flex-column utp-admin-menu">
+                        <a class="nav-link active" data-section="overview" href="#">
+                            <i class="bi bi-grid-1x2 me-2"></i>Resumen
+                        </a>
+                        <a class="nav-link" data-section="books" href="#">
+                            <i class="bi bi-journal-text me-2"></i>Libros
+                        </a>
+                        <a class="nav-link" data-section="inventory" href="#">
+                            <i class="bi bi-box-seam me-2"></i>Inventario
+                        </a>
+                        <a class="nav-link" data-section="loans" href="#">
+                            <i class="bi bi-arrow-left-right me-2"></i>Préstamos
+                        </a>
+                        <a class="nav-link" data-section="returns" href="#">
+                            <i class="bi bi-arrow-counterclockwise me-2"></i>Devoluciones
+                        </a>
+                        <a class="nav-link" data-section="users" href="#">
+                            <i class="bi bi-people me-2"></i>Usuarios
+                        </a>
+                        <a class="nav-link" data-section="requests" href="#">
+                            <i class="bi bi-inbox me-2"></i>Solicitudes
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <div class="col-lg-9">
+                <div class="utp-admin-content">
+
+                    <div class="utp-admin-panel show" data-panel="overview">
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-grid-1x2 me-2"></i>Resumen general</h3>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-3">
+                                <div class="utp-stat">
+                                    <div class="utp-stat-icon"><i class="bi bi-journal-text"></i></div>
+                                    <span class="utp-stat-value" th:text="${totalBooks}">0</span>
+                                    <span class="utp-stat-label">Libros en catálogo</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="utp-stat">
+                                    <div class="utp-stat-icon"><i class="bi bi-people"></i></div>
+                                    <span class="utp-stat-value" th:text="${users}">0</span>
+                                    <span class="utp-stat-label">Usuarios</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="utp-stat">
+                                    <div class="utp-stat-icon"><i class="bi bi-arrow-left-right"></i></div>
+                                    <span class="utp-stat-value" th:text="${activeLoans}">0</span>
+                                    <span class="utp-stat-label">Préstamos activos</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="utp-stat">
+                                    <div class="utp-stat-icon"><i class="bi bi-inbox"></i></div>
+                                    <span class="utp-stat-value" th:text="${pendingRequests}">0</span>
+                                    <span class="utp-stat-label">Solicitudes pendientes</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="utp-small-stat d-flex align-items-center">
+                                    <i class="bi bi-hand-thumbs-up-fill me-2"></i>
+                                    <div>
+                                        <span class="fs-5 fw-bold d-block" th:text="${loansThisMonth}">0</span>
+                                        <small class="text-muted">Préstamos este mes</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="utp-small-stat d-flex align-items-center">
+                                    <i class="bi bi-journal-check me-2"></i>
+                                    <div>
+                                        <span class="fs-5 fw-bold d-block" th:text="${returnsThisMonth}">0</span>
+                                        <small class="text-muted">Devoluciones este mes</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h4 class="utp-h4 mb-3">Préstamos recientes</h4>
+                        <div class="table-responsive utp-table-wrap">
+                            <table class="table align-middle">
+                                <thead>
+                                <tr>
+                                    <th>Préstamo</th>
+                                    <th>Usuario</th>
+                                    <th>Libro</th>
+                                    <th>Estado</th>
+                                    <th>Fecha</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="entry : ${recentLoans}">
+                                    <td class="fw-semibold" th:text="${entry.key}">P-1040</td>
+                                    <td th:text="${entry.value[0]}">Usuario</td>
+                                    <td>
+                                        <span class="text-muted small" th:text="${entry.value[1]} + ' · ' + ${entry.value[2]}">Código · Título</span>
+                                    </td>
+                                    <td>
+                                        <span class="utp-badge-avail" th:classappend="${entry.value[3] == 'En préstamo'} ? ' loaned' : ' available'"
+                                              th:text="${entry.value[3]}">Estado</span>
+                                    </td>
+                                    <td th:text="${entry.value[4]}">Fecha</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="utp-admin-panel" data-panel="books">
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-journal-text me-2"></i>Libros</h3>
+                        <p class="text-muted">Aún no implementado.</p>
+                        <div class="utp-note d-flex align-items-center gap-2 py-3 mb-3">
+                            <i class="bi bi-info-circle-fill"></i>
+                            Aún no implementado.
+                        </div>
+                        <div class="utp-scroll-table table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                <tr><th>Código</th><th>Título</th><th>Autor</th><th>Categoría</th><th>Año</th><th>Disponibilidad</th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="book : ${books}">
+                                    <td class="fw-semibold" th:text="${book.id}">B-000</td>
+                                    <td th:text="${book.title}">Título</td>
+                                    <td th:text="${book.author}">Autor</td>
+                                    <td th:text="${book.category}">Categoría</td>
+                                    <td th:text="${book.year}">2020</td>
+                                    <td>
+                                        <span class="utp-badge-avail" th:classappend="${book.available} ? ' available' : ' loaned'"
+                                              th:text="${book.available} ? 'Disponible' : 'En préstamo'">Disponible</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="utp-admin-panel" data-panel="inventory">
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-box-seam me-2"></i>Inventario</h3>
+                        <p class="text-muted">Control de ejemplares físicos por título del catálogo.</p>
+                        <div class="row g-3">
+                            <div class="col-md-4" th:each="book : ${books}">
+                                <div class="utp-inventory-card">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <span class="fw-semibold" th:text="${book.title}">Título</span>
+                                        <span class="utp-chip" th:text="${book.id}">B-000</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mt-3 small">
+                                        <span class="text-muted">Ejemplares: <b>2</b></span>
+                                        <span class="text-muted" th:text="${book.available} ? 'Disponibles: 2' : 'Disponibles: 0'">Disponibles</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="small text-muted mt-3"><i class="bi bi-info-circle me-1"></i>Aún no implementado.</p>
+                    </div>
+
+                    <div class="utp-admin-panel" data-panel="loans">
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-arrow-left-right me-2"></i>Préstamos</h3>
+                        <p class="text-muted">Control de los préstamos activos y su historial.</p>
+                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-info-circle-fill"></i>
+                            Aún no implementado.
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                <tr><th>Préstamo</th><th>Usuario</th><th>Libro</th><th>Estado</th><th>Fecha</th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="entry : ${recentLoans}">
+                                    <td class="fw-semibold" th:text="${entry.key}">P-1040</td>
+                                    <td th:text="${entry.value[0]}">Usuario</td>
+                                    <td class="text-muted small" th:text="${entry.value[2]}">Título</td>
+                                    <td><span class="utp-badge-avail" th:classappend="${entry.value[3] == 'En préstamo'} ? ' loaned' : ' available'" th:text="${entry.value[3]}">Estado</span></td>
+                                    <td th:text="${entry.value[4]}">Fecha</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="utp-admin-panel" data-panel="returns">
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-arrow-counterclockwise me-2"></i>Devoluciones</h3>
+                        <p class="text-muted">Registro de devoluciones y control de fechas de entrega.</p>
+                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-info-circle-fill"></i>
+                            Aún no implementado.
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                <tr><th>Préstamo</th><th>Usuario</th><th>Libro</th><th>Devuelto</th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="entry : ${recentLoans}" th:if="${entry.value[3] == 'Devuelto'}">
+                                    <td class="fw-semibold" th:text="${entry.key}">P-1040</td>
+                                    <td th:text="${entry.value[0]}">Usuario</td>
+                                    <td class="text-muted small" th:text="${entry.value[2]}">Título</td>
+                                    <td><span class="utp-badge-avail available"><i class="bi bi-check2-circle me-1"></i>Devuelto</span></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="utp-admin-panel" data-panel="users">
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-people me-2"></i>Usuarios</h3>
+                        <p class="text-muted">Alumnos, docentes y administradores registrados en la biblioteca.</p>
+                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-info-circle-fill"></i>
+                            Aún no implementado.
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="utp-user-card"><i class="bi bi-person-fill"></i><div><b>María Pérez</b><small class="d-block text-muted">Alumno</small></div></div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="utp-user-card"><i class="bi bi-person-badge-fill"></i><div><b>Dr. Luis Mendoza</b><small class="d-block text-muted">Docente</small></div></div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="utp-user-card"><i class="bi bi-shield-fill-check"></i><div><b>Rosa Huamán</b><small class="d-block text-muted">Administrador</small></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="utp-admin-panel" data-panel="requests">
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-inbox me-2"></i>Solicitudes</h3>
+                        <p class="text-muted">Solicitudes de préstamo esperando gestión del administrador.</p>
+                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-info-circle-fill"></i>
+                            Aún no implementado.
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6 col-lg-4" th:each="entry : ${recentLoans}">
+                                <div class="utp-request-card">
+                                    <i class="bi bi-envelope-paper"></i>
+                                    <div>
+                                        <b th:text="${entry.value[0]}">Usuario</b>
+                                        <small class="d-block text-muted" th:text="${entry.value[2]}">Título</small>
+                                        <small class="d-block text-muted">Pendiente de gestión</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/utp-library.js}"></script>
+</body>
+</html>
