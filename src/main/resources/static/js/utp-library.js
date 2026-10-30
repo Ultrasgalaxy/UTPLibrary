@@ -47,6 +47,7 @@ const utpLibrary = (function () {
                 const matchesCategory = category === '' || cardCategory === category;
 
                 const show = matchesTerm && matchesCategory;
+
                 const column = card.closest('.col-md-6, .col-lg-4');
                 if (column) {
                     column.style.display = show ? '' : 'none';
@@ -106,6 +107,10 @@ const utpLibrary = (function () {
         const sinHorario = document.getElementById('sinHorario');
         const btnSolicitar = document.getElementById('btnSolicitar');
         const fechaDevolucion = document.getElementById('fechaDevolucion');
+        const telefonoInput = document.getElementById('telefono');
+        const pasoSede = document.getElementById('pasoSede');
+        const pasoHorario = document.getElementById('pasoHorario');
+        const pasoDatos = document.getElementById('pasoDatos');
         const diasPrestamo = parseInt(form.dataset.diasPrestamo || '0', 10);
         const diasMaximos = parseInt(form.dataset.diasMaximos || '7', 10);
 
@@ -213,15 +218,51 @@ const utpLibrary = (function () {
             const devolucion = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + diasPrestamo);
             const dd = String(devolucion.getDate()).padStart(2, '0');
             const mm = String(devolucion.getMonth() + 1).padStart(2, '0');
-            fechaDevolucion.textContent = dd + '/' + mm + '/' + devolucion.getFullYear();
+            const yyyy = devolucion.getFullYear();
+            fechaDevolucion.textContent = dd + '/' + mm + '/' + yyyy;
+        }
+
+        function mostrarPaso(paso) {
+            if (pasoSede) {
+                pasoSede.classList.toggle('d-none', paso !== 'sede');
+            }
+            if (pasoHorario) {
+                pasoHorario.classList.toggle('d-none', paso !== 'horario');
+            }
+            if (pasoDatos) {
+                pasoDatos.classList.toggle('d-none', paso !== 'datos');
+            }
+        }
+
+        function horarioSeleccionadoValido() {
+            if (!fechaSelect.value || !horaSelect.value) {
+                return false;
+            }
+            const horarios = construirHorarios(sedeSelect.options[sedeSelect.selectedIndex],
+                    parseFecha(fechaSelect.value));
+            return horarios.indexOf(horaSelect.value) !== -1;
+        }
+
+        function telefonoValido() {
+            if (!telefonoInput) {
+                return true;
+            }
+            return telefonoInput.value.replace(/\D/g, '').length >= 7;
+        }
+
+        function actualizarEstadoConfirmacion() {
+            const horarioListo = horarioSeleccionadoValido();
+            if (btnSolicitar) {
+                btnSolicitar.disabled = !(horarioListo && telefonoValido());
+            }
         }
 
         function mostrarSinHorario(visible) {
             if (sinHorario) {
                 sinHorario.classList.toggle('d-none', !visible);
             }
-            if (btnSolicitar) {
-                btnSolicitar.disabled = visible;
+            if (btnSolicitar && visible) {
+                btnSolicitar.disabled = true;
             }
         }
 
@@ -250,6 +291,7 @@ const utpLibrary = (function () {
                 if (horarioSede) {
                     horarioSede.textContent = 'Selecciona una sede para conocer su horario oficial de atención.';
                 }
+                mostrarPaso('sede');
                 return;
             }
 
@@ -284,6 +326,7 @@ const utpLibrary = (function () {
                 fechaSelect.appendChild(opcion);
                 mostrarSinHorario(true);
             }
+            mostrarPaso('horario');
         }
 
         function actualizarHorarios() {
@@ -293,7 +336,7 @@ const utpLibrary = (function () {
 
             if (!fecha) {
                 limpiarHoras('Selecciona una fecha primero');
-                mostrarSinHorario(false);
+                mostrarPaso('horario');
                 return;
             }
 
@@ -311,12 +354,42 @@ const utpLibrary = (function () {
             });
 
             horaSelect.disabled = horarios.length === 0;
-            mostrarSinHorario(horarios.length === 0);
+
+            if (horarios.length === 0) {
+                horaSelect.value = '';
+                mostrarSinHorario(true);
+                return;
+            }
+
+            mostrarPaso('horario');
             actualizarDevolucion(fecha);
+            actualizarEstadoConfirmacion();
         }
 
-        sedeSelect.addEventListener('change', actualizarFechas);
+        function onHoraChange() {
+            const fecha = parseFecha(fechaSelect.value);
+            const hora = horaSelect.value;
+            if (fecha && hora) {
+                const horarios = construirHorarios(sedeSelect.options[sedeSelect.selectedIndex], fecha);
+                if (horarios.indexOf(hora) !== -1) {
+                    mostrarPaso('datos');
+                    actualizarDevolucion(fecha);
+                    actualizarEstadoConfirmacion();
+                }
+            }
+        }
+
+        sedeSelect.addEventListener('change', function () {
+            actualizarFechas();
+            if (btnSolicitar) {
+                btnSolicitar.disabled = true;
+            }
+        });
         fechaSelect.addEventListener('change', actualizarHorarios);
+        horaSelect.addEventListener('change', onHoraChange);
+        if (telefonoInput) {
+            telefonoInput.addEventListener('input', actualizarEstadoConfirmacion);
+        }
         actualizarFechas();
     }
 

@@ -61,12 +61,16 @@ public class SolicitudService {
      */
     @Transactional
     public Solicitud crear(Usuario usuario, String libroCodigo, String fechaTexto,
-                           String horaTexto, String sedeTexto) {
+                           String horaTexto, String sedeTexto, String telefono) {
         if (usuario.getTipo() == UsuarioTipo.ADMIN) {
             throw new IllegalArgumentException("El administrador no puede solicitar préstamos.");
         }
         if (usuario.getTipo() != UsuarioTipo.ALUMNO && usuario.getTipo() != UsuarioTipo.DOCENTE) {
             throw new IllegalArgumentException("Solo alumnos y docentes pueden solicitar préstamos.");
+        }
+
+        if (telefono == null || telefono.isBlank()) {
+            throw new IllegalArgumentException("Registra un número de contacto para confirmar la reserva.");
         }
 
         LocalDate fecha = parsearFecha(fechaTexto);
@@ -92,7 +96,13 @@ public class SolicitudService {
                 LocalDateTime.now(), SolicitudEstado.PENDIENTE);
         solicitud.setFechaRecogida(fechaRecogida);
         solicitud.setSede(sede);
+        solicitud.setTelefono(telefono);
         solicitud.setFechaDevolucionEstimada(fecha.plusDays(diasPrestamo(usuario.getTipo())));
+
+        // La reserva se confirma al registrar la solicitud: el ejemplar pasa a RESERVADO.
+        ejemplar.setEstado(EjemplarEstado.RESERVADO);
+        ejemplarRepository.save(ejemplar);
+
         return solicitudRepository.save(solicitud);
     }
 
@@ -188,6 +198,10 @@ public class SolicitudService {
             throw new IllegalArgumentException("Solo puedes cancelar solicitudes pendientes.");
         }
         solicitud.setEstado(SolicitudEstado.CANCELADA);
+        if (solicitud.getEjemplar() != null) {
+            solicitud.getEjemplar().setEstado(EjemplarEstado.DISPONIBLE);
+            ejemplarRepository.save(solicitud.getEjemplar());
+        }
         return solicitudRepository.save(solicitud);
     }
 

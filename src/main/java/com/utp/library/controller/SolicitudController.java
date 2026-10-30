@@ -83,12 +83,13 @@ public class SolicitudController {
                                  @RequestParam(required = false) String fechaRecogida,
                                  @RequestParam(required = false) String horaRecogida,
                                  @RequestParam(required = false) String sede,
+                                 @RequestParam(required = false) String telefono,
                                  Authentication authentication,
                                  RedirectAttributes redirectAttributes) {
         Usuario usuario = usuarioActual(authentication);
         try {
             Solicitud solicitud = solicitudService.crear(usuario, libroCodigo,
-                    fechaRecogida, horaRecogida, sede);
+                    fechaRecogida, horaRecogida, sede, telefono);
             return "redirect:/solicitudes/" + solicitud.getCodigo();
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());

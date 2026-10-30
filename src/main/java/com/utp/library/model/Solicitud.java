@@ -43,6 +43,9 @@ public class Solicitud {
 
     private LocalDate fechaDevolucionEstimada;
 
+    @Column(length = 50)
+    private String telefono;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private SolicitudEstado estado;
@@ -91,6 +94,10 @@ public class Solicitud {
         return fechaDevolucionEstimada;
     }
 
+    public String getTelefono() {
+        return telefono;
+    }
+
     public SolicitudEstado getEstado() {
         return estado;
     }
@@ -121,6 +128,10 @@ public class Solicitud {
 
     public void setFechaDevolucionEstimada(LocalDate fechaDevolucionEstimada) {
         this.fechaDevolucionEstimada = fechaDevolucionEstimada;
+    }
+
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
     }
 
     public void setEstado(SolicitudEstado estado) {

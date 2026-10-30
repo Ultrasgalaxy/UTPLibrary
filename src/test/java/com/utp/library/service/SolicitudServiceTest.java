@@ -77,13 +77,16 @@ class SolicitudServiceTest {
         when(solicitudRepository.count()).thenReturn(0L);
         when(solicitudRepository.existsByCodigo(anyString())).thenReturn(false);
         when(solicitudRepository.save(any(Solicitud.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(ejemplarRepository.save(any(Ejemplar.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Solicitud solicitud = solicitudService.crear(alumno, "B-001", fecha.toString(), "10:00", "LIMA_NORTE");
+        Solicitud solicitud = solicitudService.crear(alumno, "B-001", fecha.toString(), "10:00", "LIMA_NORTE",
+                "987654321");
 
         assertEquals(SolicitudEstado.PENDIENTE, solicitud.getEstado());
         assertEquals(Sede.LIMA_NORTE, solicitud.getSede());
         assertEquals(fecha.atTime(10, 0), solicitud.getFechaRecogida());
         assertEquals(fecha.plusDays(DIAS_ALUMNO), solicitud.getFechaDevolucionEstimada());
+        assertEquals(EjemplarEstado.RESERVADO, solicitud.getEjemplar().getEstado());
         assertTrue(solicitud.getCodigo().startsWith("S-"));
     }
 
@@ -102,8 +105,10 @@ class SolicitudServiceTest {
         when(solicitudRepository.count()).thenReturn(4L);
         when(solicitudRepository.existsByCodigo(anyString())).thenReturn(false);
         when(solicitudRepository.save(any(Solicitud.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(ejemplarRepository.save(any(Ejemplar.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Solicitud solicitud = solicitudService.crear(docente, "B-001", fecha.toString(), "10:00", "AREQUIPA");
+        Solicitud solicitud = solicitudService.crear(docente, "B-001", fecha.toString(), "10:00", "AREQUIPA",
+                "987654321");
 
         assertEquals(fecha.plusDays(DIAS_DOCENTE), solicitud.getFechaDevolucionEstimada());
         assertEquals(Sede.AREQUIPA, solicitud.getSede());
@@ -115,7 +120,7 @@ class SolicitudServiceTest {
         LocalDate fecha = proximoDiaHabil(Sede.LIMA_NORTE);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> solicitudService.crear(admin, "B-001", fecha.toString(), "10:00", "LIMA_NORTE"));
+                () -> solicitudService.crear(admin, "B-001", fecha.toString(), "10:00", "LIMA_NORTE", "987654321"));
 
         assertTrue(error.getMessage().contains("administrador"));
         verify(solicitudRepository, never()).save(any(Solicitud.class));
@@ -131,7 +136,7 @@ class SolicitudServiceTest {
         Usuario alumno = usuario(UsuarioTipo.ALUMNO);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> solicitudService.crear(alumno, "B-001", hoy.toString(), inicio.toString(), "LIMA_NORTE"));
+                () -> solicitudService.crear(alumno, "B-001", hoy.toString(), inicio.toString(), "LIMA_NORTE", "987654321"));
 
         assertTrue(error.getMessage().contains("ya pasó"));
         verify(solicitudRepository, never()).save(any(Solicitud.class));
@@ -149,7 +154,7 @@ class SolicitudServiceTest {
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> solicitudService.crear(alumno, "B-001",
-                        proximoDiaHabil(Sede.LIMA_NORTE).toString(), "10:00", "LIMA_NORTE"));
+                        proximoDiaHabil(Sede.LIMA_NORTE).toString(), "10:00", "LIMA_NORTE", "987654321"));
 
         assertTrue(error.getMessage().contains("Ya tienes una solicitud"));
         verify(solicitudRepository, never()).save(any(Solicitud.class));
@@ -168,9 +173,22 @@ class SolicitudServiceTest {
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> solicitudService.crear(alumno, "B-001",
-                        proximoDiaHabil(Sede.LIMA_NORTE).toString(), "10:00", "LIMA_NORTE"));
+                        proximoDiaHabil(Sede.LIMA_NORTE).toString(), "10:00", "LIMA_NORTE", "987654321"));
 
         assertTrue(error.getMessage().contains("No hay ejemplares disponibles"));
+    }
+
+    @Test
+    void rejectsRequestWithoutContactPhone() {
+        Usuario alumno = usuario(UsuarioTipo.ALUMNO);
+        LocalDate fecha = proximoDiaHabil(Sede.LIMA_NORTE);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> solicitudService.crear(alumno, "B-001", fecha.toString(), "10:00", "LIMA_NORTE", "  "));
+
+        assertTrue(error.getMessage().contains("contacto"));
+        verify(solicitudRepository, never()).save(any(Solicitud.class));
+        verify(ejemplarRepository, never()).save(any(Ejemplar.class));
     }
 
     @Test
@@ -216,15 +234,19 @@ class SolicitudServiceTest {
     void ownerCanCancelPendingRequest() {
         Usuario propietario = mock(Usuario.class);
         when(propietario.getId()).thenReturn(1L);
-        Solicitud solicitud = new Solicitud("S-1001", propietario, null,
+        Solicitud solicitud = new Solicitud("S-1001", propietario,
+                new Ejemplar("B-001-1", libro(), EjemplarEstado.DISPONIBLE),
                 LocalDateTime.now(), SolicitudEstado.PENDIENTE);
         when(solicitudRepository.findByCodigo("S-1001")).thenReturn(Optional.of(solicitud));
         when(solicitudRepository.save(any(Solicitud.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(ejemplarRepository.save(any(Ejemplar.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Solicitud cancelada = solicitudService.cancelar(propietario, "S-1001");
 
         assertEquals(SolicitudEstado.CANCELADA, cancelada.getEstado());
+        assertEquals(EjemplarEstado.DISPONIBLE, cancelada.getEjemplar().getEstado());
         verify(solicitudRepository).save(solicitud);
+        verify(ejemplarRepository).save(cancelada.getEjemplar());
     }
 
     @Test

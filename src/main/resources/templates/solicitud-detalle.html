@@ -24,12 +24,12 @@
                         <span class="utp-book-initials" th:text="${#strings.substring(book.title, 0, 1)}">T</span>
                     </div>
                     <div class="utp-book-body">
-                        <span class="utp-chip" th:text="${book.category}">Categoría</span>
-                        <h2 class="utp-book-title mt-2 mb-1" th:text="${book.title}">Título del libro</h2>
+                        <span class="utp-chip" th:text="${book.category}">Categoria</span>
+                        <h2 class="utp-book-title mt-2 mb-1" th:text="${book.title}">Titulo del libro</h2>
                         <p class="utp-book-meta mb-3" th:text="${book.author}">Autor</p>
 
                         <dl class="row small mb-3">
-                            <dt class="col-4 text-muted">Código</dt>
+                            <dt class="col-4 text-muted">Codigo</dt>
                             <dd class="col-8" th:text="${book.id}">B-001</dd>
                             <dt class="col-4 text-muted">Año</dt>
                             <dd class="col-8" th:text="${book.year}">2021</dd>
@@ -68,7 +68,7 @@
                     <div class="alert alert-warning" th:if="${solicitudExistente != null}">
                         <i class="bi bi-clock-history me-1"></i>
                         Ya tienes una solicitud activa para este libro.
-                        Código:
+                        Codigo:
                         <a th:href="@{/solicitudes/{codigo}(codigo=${solicitudExistente.codigo})}"
                            th:text="${solicitudExistente.codigo}">S-1008</a>.
                     </div>
@@ -79,82 +79,98 @@
 
                         <input type="hidden" name="libroCodigo" th:value="${book.id}">
 
-                        <div class="mb-3">
-                            <label for="sede" class="form-label fw-semibold">
-                                <i class="bi bi-geo-alt me-1"></i>Sede de recogida
-                            </label>
-                            <select id="sede" name="sede" class="form-select" required>
-                                <option value="">Selecciona una sede</option>
-                                <option th:each="s : ${sedes}"
-                                        th:value="${s}"
-                                        th:text="${s.nombre}"
-                                        th:attr="data-semana-apertura=${s.semanaApertura},
+                        <div id="pasoSede">
+                            <div class="mb-3">
+                                <h3 class="utp-h4 mb-3">Paso 1: Elige tu sede de recogida</h3>
+                                <label for="sede" class="form-label fw-semibold">
+                                    <i class="bi bi-geo-alt me-1"></i>Sede de recogida
+                                </label>
+                                <select id="sede" name="sede" class="form-select" required>
+                                    <option value="">Selecciona una sede</option>
+                                    <option th:each="s : ${sedes}"
+                                            th:value="${s}"
+                                            th:text="${s.nombre}"
+                                            th:attr="data-semana-apertura=${s.semanaApertura},
                                                  data-semana-cierre=${s.semanaCierre},
                                                  data-sabado-apertura=${s.sabadoApertura},
                                                  data-sabado-cierre=${s.sabadoCierre},
                                                  data-domingo-apertura=${s.domingoApertura},
                                                  data-domingo-cierre=${s.domingoCierre},
                                                  data-horario=${s.horarioTexto}">Sede</option>
-                            </select>
-                            <p id="horarioSede" class="form-text mb-0">
-                                Selecciona una sede para conocer su horario oficial de atención.
+                                </select>
+                                <p id="horarioSede" class="form-text mb-0">
+                                    Selecciona una sede para conocer su horario oficial de atención.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div id="pasoHorario" class="d-none">
+                            <h3 class="utp-h4 mb-3">Paso 2: Elige la fecha y hora de recogida</h3>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="fechaRecogida" class="form-label fw-semibold">
+                                        <i class="bi bi-calendar-event me-1"></i>Fecha de recogida
+                                    </label>
+                                    <select id="fechaRecogida" name="fechaRecogida" class="form-select" required disabled>
+                                        <option value="">Selecciona una sede primero</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="horaRecogida" class="form-label fw-semibold">
+                                        <i class="bi bi-clock me-1"></i>Hora de recogida
+                                    </label>
+                                    <select id="horaRecogida" name="horaRecogida" class="form-select" required disabled>
+                                        <option value="">Selecciona una fecha primero</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <p id="sinHorario" class="form-text text-danger d-none mt-2">
+                                La sede no atiende en la fecha seleccionada o ya no quedan horarios disponibles.
                             </p>
+
+                            <div class="utp-note mt-4">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span><i class="bi bi-hourglass-split me-1"></i>Plazo máximo de devolución</span>
+                                    <strong th:text="${diasPrestamo} + ' días'">14 días</strong>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-2">
+                                    <span><i class="bi bi-calendar-check me-1"></i>Devolución estimada</span>
+                                    <strong id="fechaDevolucion" th:text="${fechaDevolucionTexto}">30/10/2026</strong>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="fechaRecogida" class="form-label fw-semibold">
-                                    <i class="bi bi-calendar-event me-1"></i>Fecha de recogida
+                        <div id="pasoDatos" class="d-none">
+                            <h3 class="utp-h4 mb-3">Paso 3: Datos de contacto y confirmación</h3>
+                            <p class="text-muted">
+                                Ingresa el número de contacto para que la biblioteca pueda notificar sobre el préstamo.
+                            </p>
+
+                            <div class="mb-3">
+                                <label for="telefono" class="form-label fw-semibold">
+                                    <i class="bi bi-phone me-1"></i>Teléfono de contacto
                                 </label>
-                                <select id="fechaRecogida" name="fechaRecogida" class="form-select" required disabled>
-                                    <option value="">Selecciona una sede primero</option>
-                                </select>
+                                <input type="tel" id="telefono" name="telefono" class="form-control"
+                                       placeholder="Ej. 987654321" required pattern="[0-9+\-\s()]{7,20}"
+                                       title="Ingresa un teléfono válido de contacto.">
                             </div>
-                            <div class="col-md-6">
-                                <label for="horaRecogida" class="form-label fw-semibold">
-                                    <i class="bi bi-clock me-1"></i>Hora de recogida
-                                </label>
-                                <select id="horaRecogida" name="horaRecogida" class="form-select" required disabled>
-                                    <option value="">Selecciona una fecha primero</option>
-                                </select>
-                            </div>
+
+                            <button type="submit" id="btnSolicitar" class="btn utp-btn-accent w-100 mt-4" disabled>
+                                <i class="bi bi-send-check me-1"></i>Confirmar reserva
+                            </button>
                         </div>
-
-                        <p id="sinHorario" class="form-text text-danger d-none mt-2">
-                            La sede no atiende en la fecha seleccionada o ya no quedan horarios disponibles.
-                        </p>
-
-                        <div class="utp-note mt-4">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span><i class="bi bi-hourglass-split me-1"></i>Plazo máximo de devolución</span>
-                                <strong th:text="${diasPrestamo} + ' días'">14 días</strong>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <span><i class="bi bi-calendar-check me-1"></i>Devolución estimada</span>
-                                <strong id="fechaDevolucion" th:text="${fechaDevolucionTexto}">30/10/2026</strong>
-                            </div>
-                        </div>
-
-                        <button type="submit" id="btnSolicitar" class="btn utp-btn-accent w-100 mt-4">
-                            <i class="bi bi-send-check me-1"></i>Confirmar solicitud
-                        </button>
                     </form>
 
                     <hr class="my-4">
 
-                    <h3 class="utp-h4 mb-2">Horarios oficiales por sede</h3>
-                    <ul class="small text-muted mb-3">
-                        <li th:each="s : ${sedes}">
-                            <strong th:text="${s.nombre}">Sede</strong>:
-                            <span th:text="${s.horarioTexto}">Horario</span>
-                        </li>
-                    </ul>
                     <p class="small text-muted mb-0">
                         <i class="bi bi-info-circle me-1"></i>
-                        La fecha y la hora disponibles se calculan según el horario oficial de la sede
-                        seleccionada. Solo puedes reservar hasta
-                        <strong th:text="${diasMaximosAnticipacion}">7</strong> días antes y con al menos
-                        15 minutos de anticipación.
+                        Los horarios de atención varían según el campus. Solo puedes reservar con hasta
+                        <strong th:text="${diasMaximosAnticipacion}">7</strong> días de anticipación y con al menos
+                        15 minutos de anticipación. La hora que elijas solo puede ser dentro del horario
+                        <strong>oficial de la sede seleccionada</strong>.
                         <a href="https://www.utp.edu.pe/web/biblioteca" target="_blank" rel="noopener">
                             Consulta los horarios publicados por la Biblioteca UTP
                         </a>.
