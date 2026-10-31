@@ -90,20 +90,5 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/utp-library.js}"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        var enlace = document.getElementById('descargarComprobante');
-        if (enlace) {
-            setTimeout(function () {
-                try {
-                    enlace.click();
-                } catch (error) {
-                    /* Si el navegador bloquea la descarga automática, el usuario puede
-                       usar el botón manualmente. */
-                }
-            }, 1500);
-        }
-    });
-</script>
 </body>
 </html>

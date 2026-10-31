@@ -222,15 +222,30 @@ const utpLibrary = (function () {
             fechaDevolucion.textContent = dd + '/' + mm + '/' + yyyy;
         }
 
+        const modalConfirmar = document.getElementById('modalConfirmarReserva');
+        const btnConfirmarAceptar = document.getElementById('btnConfirmarReservaAceptar');
+        const btnDescargarComprobanteModal = document.getElementById('btnDescargarComprobanteModal');
+        const modalSedeTitulo = document.getElementById('pasoSedeTitulo');
+
+        if (pasoSede) {
+            // El selector de sede permanece visible durante todo el flujo para que el
+            // usuario pueda cambiar de sede si lo desea en cualquier momento.
+            pasoSede.classList.remove('d-none');
+        }
+
         function mostrarPaso(paso) {
             if (pasoSede) {
-                pasoSede.classList.toggle('d-none', paso !== 'sede');
+                // Siempre visible: el usuario puede cambiar de sede durante el flujo.
+                pasoSede.classList.remove('d-none');
             }
             if (pasoHorario) {
                 pasoHorario.classList.toggle('d-none', paso !== 'horario');
             }
             if (pasoDatos) {
                 pasoDatos.classList.toggle('d-none', paso !== 'datos');
+            }
+            if (modalSedeTitulo) {
+                modalSedeTitulo.classList.toggle('d-none', paso !== 'sede');
             }
         }
 
@@ -391,8 +406,32 @@ const utpLibrary = (function () {
             telefonoInput.addEventListener('input', actualizarEstadoConfirmacion);
         }
 
-        const modalConfirmar = document.getElementById('modalConfirmarReserva');
-        const btnConfirmarAceptar = document.getElementById('btnConfirmarReservaAceptar');
+        if (btnSolicitar) {
+            btnSolicitar.addEventListener('click', function (event) {
+                event.preventDefault();
+                if (window.bootstrap && modalConfirmar) {
+                    bootstrap.Modal.getOrCreateInstance(modalConfirmar).show();
+                }
+            });
+        }
+
+        if (btnDescargarComprobanteModal && modalConfirmar) {
+            btnDescargarComprobanteModal.addEventListener('click', function () {
+                if (window.bootstrap) {
+                    bootstrap.Modal.getOrCreateInstance(modalConfirmar).hide();
+                }
+                const campoCodigo = document.getElementById('solicitudCodigo');
+                const codigo = campoCodigo ? (campoCodigo.value || '') : '';
+                if (codigo) {
+                    const enlace = document.createElement('a');
+                    enlace.href = '/solicitudes/' + encodeURIComponent(codigo) + '/comprobante';
+                    enlace.download = 'comprobante-' + codigo + '.pdf';
+                    document.body.appendChild(enlace);
+                    enlace.click();
+                    document.body.removeChild(enlace);
+                }
+            });
+        }
 
         if (btnConfirmarAceptar && modalConfirmar) {
             btnConfirmarAceptar.addEventListener('click', function () {
