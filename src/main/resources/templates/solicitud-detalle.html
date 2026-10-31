@@ -157,7 +157,8 @@
                                        title="Ingresa un teléfono válido de contacto.">
                             </div>
 
-                            <button type="submit" id="btnSolicitar" class="btn utp-btn-accent w-100 mt-4" disabled>
+                            <button type="submit" id="btnSolicitar" class="btn utp-btn-accent w-100 mt-4" disabled
+                                    data-bs-toggle="modal" data-bs-target="#modalConfirmarReserva">
                                 <i class="bi bi-send-check me-1"></i>Confirmar reserva
                             </button>
                         </div>
@@ -183,6 +184,36 @@
 </section>
 
 <th:block th:replace="~{fragments/layout :: footer}"></th:block>
+
+<!-- Modal de confirmación de la reserva -->
+<div class="modal fade" id="modalConfirmarReserva" tabindex="-1"
+     aria-labelledby="modalConfirmarReservaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalConfirmarReservaLabel">
+                    <i class="bi bi-question-circle me-1"></i>Confirmar reserva
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1">
+                    ¿Deseas confirmar la reserva del libro?
+                </p>
+                <p class="mb-0 text-muted">
+                    Al confirmar, el libro quedará <strong>reservado</strong> para ti y se apartará el
+                    horario de recogida en la sede elegida.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Volver</button>
+                <button type="button" class="btn utp-btn-accent" id="btnConfirmarReservaAceptar">
+                    <i class="bi bi-check2-circle me-1"></i>Sí, confirmar reserva
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/utp-library.js}"></script>

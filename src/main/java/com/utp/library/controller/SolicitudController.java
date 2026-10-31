@@ -8,6 +8,7 @@ import com.utp.library.model.Usuario;
 import com.utp.library.model.UsuarioTipo;
 import com.utp.library.repository.UsuarioRepository;
 import com.utp.library.service.CatalogService;
+import com.utp.library.service.ComprobanteService;
 import com.utp.library.service.SolicitudService;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -15,6 +16,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -34,12 +38,14 @@ public class SolicitudController {
 
     private final CatalogService catalogService;
     private final SolicitudService solicitudService;
+    private final ComprobanteService comprobanteService;
     private final UsuarioRepository usuarioRepository;
 
     public SolicitudController(CatalogService catalogService, SolicitudService solicitudService,
-                               UsuarioRepository usuarioRepository) {
+                               ComprobanteService comprobanteService, UsuarioRepository usuarioRepository) {
         this.catalogService = catalogService;
         this.solicitudService = solicitudService;
+        this.comprobanteService = comprobanteService;
         this.usuarioRepository = usuarioRepository;
     }
 
@@ -126,6 +132,34 @@ public class SolicitudController {
                         : "Por confirmar");
         model.addAttribute("activePage", "catalog");
         return "solicitud-confirmacion";
+    }
+
+    /**
+     * Genera y devuelve el comprobante (boleta) en PDF de la reserva,
+     * con los datos de contacto, el libro, la sede y el horario de recogida.
+     */
+    @GetMapping("/solicitudes/{codigo}/comprobante")
+    public ResponseEntity<byte[]> comprobante(@PathVariable String codigo, Authentication authentication) {
+        Solicitud solicitud;
+        try {
+            solicitud = solicitudService.buscar(codigo);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Solicitud no encontrada");
+        }
+
+        Usuario usuario = usuarioActual(authentication);
+        boolean esAdmin = usuario.getTipo() == UsuarioTipo.ADMIN;
+        boolean esPropietario = solicitud.getUsuario().getId().equals(usuario.getId());
+        if (!esAdmin && !esPropietario) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes ver esta solicitud");
+        }
+
+        byte[] pdf = comprobanteService.generar(solicitud);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"comprobante-" + codigo + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 
     @GetMapping("/perfil")

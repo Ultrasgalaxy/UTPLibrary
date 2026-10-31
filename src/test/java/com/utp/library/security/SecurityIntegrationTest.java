@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -112,6 +114,24 @@ class SecurityIntegrationTest {
         MockHttpSession session = loginAs("administrador12345", "admin123");
 
         mockMvc.perform(post("/solicitudes/S-1001/cancelar").session(session).with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void studentCanDownloadOwnReservationComprobante() throws Exception {
+        MockHttpSession session = loginAs("alumno12345", "alumno123");
+
+        mockMvc.perform(get("/solicitudes/S-1001/comprobante").session(session))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("attachment")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF));
+    }
+
+    @Test
+    void studentCannotDownloadAnotherUsersReservationComprobante() throws Exception {
+        MockHttpSession session = loginAs("alumno12345", "alumno123");
+
+        mockMvc.perform(get("/solicitudes/S-1002/comprobante").session(session))
                 .andExpect(status().isForbidden());
     }
 

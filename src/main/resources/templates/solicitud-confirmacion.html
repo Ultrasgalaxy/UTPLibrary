@@ -56,6 +56,19 @@
                     </ul>
                 </div>
 
+                <div class="utp-card mt-4">
+                    <h2 class="utp-h3 mb-3">Comprobante de reserva</h2>
+                    <p class="text-muted mb-3">
+                        Tu reserva fue registrada correctamente. Conserva este comprobante como constancia
+                        de la reserva realizada.
+                    </p>
+                    <a class="btn utp-btn-accent" id="descargarComprobante"
+                       th:href="@{/solicitudes/{codigo}/comprobante(codigo=${solicitud.codigo})}"
+                       th:attr="download='comprobante-' + ${solicitud.codigo} + '.pdf'">
+                        <i class="bi bi-file-pdf me-1"></i>Descargar comprobante (PDF)
+                    </a>
+                </div>
+
                 <div class="d-flex flex-wrap gap-2 mt-4">
                     <a class="btn utp-btn-accent" th:href="@{/perfil#solicitudes}">
                         <i class="bi bi-inbox me-1"></i>Ver mis solicitudes
@@ -77,5 +90,20 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/utp-library.js}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var enlace = document.getElementById('descargarComprobante');
+        if (enlace) {
+            setTimeout(function () {
+                try {
+                    enlace.click();
+                } catch (error) {
+                    /* Si el navegador bloquea la descarga automática, el usuario puede
+                       usar el botón manualmente. */
+                }
+            }, 1500);
+        }
+    });
+</script>
 </body>
 </html>

@@ -390,6 +390,23 @@ const utpLibrary = (function () {
         if (telefonoInput) {
             telefonoInput.addEventListener('input', actualizarEstadoConfirmacion);
         }
+
+        const modalConfirmar = document.getElementById('modalConfirmarReserva');
+        const btnConfirmarAceptar = document.getElementById('btnConfirmarReservaAceptar');
+
+        if (btnConfirmarAceptar && modalConfirmar) {
+            btnConfirmarAceptar.addEventListener('click', function () {
+                if (window.bootstrap) {
+                    const modalInstance = bootstrap.Modal.getOrCreateInstance(modalConfirmar);
+                    modalInstance.hide();
+                }
+                const formElement = document.getElementById('solicitudForm');
+                if (formElement) {
+                    formElement.submit();
+                }
+            });
+        }
+
         actualizarFechas();
     }
 
