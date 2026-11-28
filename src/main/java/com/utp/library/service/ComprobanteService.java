@@ -3,8 +3,6 @@ package com.utp.library.service;
 import com.utp.library.model.Solicitud;
 import com.utp.library.model.Usuario;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.format.DateTimeFormatter;
@@ -13,7 +11,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.util.Matrix;
 import org.springframework.stereotype.Service;
 
 
@@ -33,25 +30,16 @@ public class ComprobanteService {
             PDPageContentStream content = new PDPageContentStream(document, page);
             float y = page.getMediaBox().getHeight();
 
-            byte[] logoBytes = leerLogo();
-            if (logoBytes != null && logoBytes.length > 0) {
-                try {
-                    File tempFile = File.createTempFile("utp-logo-", ".png");
-                    FileOutputStream fos = new FileOutputStream(tempFile);
-                    fos.write(logoBytes);
-                    fos.close();
-                    try {
-                        PDImageXObject logo = PDImageXObject.createFromFile(tempFile.getAbsolutePath(), document);
-                        float escala = 56f / logo.getWidth();
-                        float alto = logo.getHeight() * escala;
-                        content.drawImage(logo, new Matrix(escala, 0, 0, escala, MARGEN, y - alto));
-                    } finally {
-                        tempFile.delete();
-                    }
-                } catch (IOException ex) {
-                }
+            PDImageXObject logo = cargarLogo(document);
+            if (logo != null) {
+                float anchoLogo = 150f;
+                float altoLogo = anchoLogo * logo.getHeight() / logo.getWidth();
+                float topeLogo = y - 10f;
+                content.drawImage(logo, MARGEN, topeLogo - altoLogo, anchoLogo, altoLogo);
+                y = topeLogo - altoLogo - 24f;
+            } else {
+                y -= 72;
             }
-            y -= 72;
 
             content.beginText();
             content.setFont(PDType1Font.HELVETICA_BOLD, 16);
@@ -145,6 +133,18 @@ private float linea(PDPageContentStream content, float y, String campo, String v
     content.showText(campo + ": " + valor);
     content.endText();
     return y - 14;
+}
+
+private PDImageXObject cargarLogo(PDDocument document) {
+    byte[] bytes = leerLogo();
+    if (bytes == null || bytes.length == 0) {
+        return null;
+    }
+    try {
+        return PDImageXObject.createFromByteArray(document, bytes, "utp-logo");
+    } catch (IOException ex) {
+        return null;
+    }
 }
 
 private byte[] leerLogo() {
