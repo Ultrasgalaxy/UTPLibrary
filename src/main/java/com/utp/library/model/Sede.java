@@ -6,10 +6,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Sedes universitarias habilitadas para la recogida física de un préstamo.
- * Los horarios corresponden a los publicados por la Biblioteca UTP para cada campus.
- */
 public enum Sede {
 
     LIMA_CENTRO("Lima Centro", h(14, 0, 22, 0), h(14, 0, 22, 0), null),
@@ -79,9 +75,6 @@ public enum Sede {
         return domingo != null ? domingo.cierre().format(FORMATO_HORA) : "";
     }
 
-    /**
-     * Texto legible con todos los días de atención de la sede.
-     */
     public String getHorarioTexto() {
         List<String> partes = new ArrayList<>();
         partes.add("Lun a vie " + getSemanaApertura() + "–" + getSemanaCierre());

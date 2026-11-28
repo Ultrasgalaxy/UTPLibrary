@@ -15,6 +15,12 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Long> {
 
     boolean existsByCodigo(String codigo);
 
+    boolean existsByEjemplarLibroCodigo(String codigo);
+
+    boolean existsByEjemplarId(Long ejemplarId);
+
+    List<Solicitud> findAllByOrderByFechaSolicitudDesc();
+
     Optional<Solicitud> findFirstByUsuarioIdAndEjemplarLibroCodigoAndEstadoIn(Long usuarioId, String libroCodigo,
                                                                               Collection<SolicitudEstado> estados);
 

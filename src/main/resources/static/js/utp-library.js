@@ -78,20 +78,32 @@ const utpLibrary = (function () {
             return;
         }
 
+        function activateSection(section) {
+            const link = nav.querySelector('[data-section="' + section + '"]');
+            if (!link) {
+                return;
+            }
+            nav.querySelectorAll('.nav-link').forEach(function (l) {
+                l.classList.toggle('active', l === link);
+            });
+            document.querySelectorAll('.utp-admin-panel').forEach(function (panel) {
+                panel.classList.toggle('show', panel.getAttribute('data-panel') === section);
+            });
+        }
+
         nav.querySelectorAll('[data-section]').forEach(function (link) {
             link.addEventListener('click', function (e) {
                 e.preventDefault();
                 const section = link.getAttribute('data-section');
-
-                nav.querySelectorAll('.nav-link').forEach(function (l) {
-                    l.classList.toggle('active', l === link);
-                });
-
-                document.querySelectorAll('.utp-admin-panel').forEach(function (panel) {
-                    panel.classList.toggle('show', panel.getAttribute('data-panel') === section);
-                });
+                activateSection(section);
+                history.replaceState(null, '', '#' + section);
             });
         });
+
+        const inicial = (location.hash || '').replace('#', '');
+        if (inicial) {
+            activateSection(inicial);
+        }
     }
 
     function initSolicitudForm() {
@@ -228,14 +240,11 @@ const utpLibrary = (function () {
         const modalSedeTitulo = document.getElementById('pasoSedeTitulo');
 
         if (pasoSede) {
-            // El selector de sede permanece visible durante todo el flujo para que el
-            // usuario pueda cambiar de sede si lo desea en cualquier momento.
             pasoSede.classList.remove('d-none');
         }
 
         function mostrarPaso(paso) {
             if (pasoSede) {
-                // Siempre visible: el usuario puede cambiar de sede durante el flujo.
                 pasoSede.classList.remove('d-none');
             }
             if (pasoHorario) {

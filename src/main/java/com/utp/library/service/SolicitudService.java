@@ -55,10 +55,6 @@ public class SolicitudService {
         this.diasMaximosAnticipacion = diasMaximosAnticipacion;
     }
 
-    /**
-     * Registra una solicitud de préstamo pendiente de aprobación.
-     * El plazo de devolución se calcula según el rol del solicitante.
-     */
     @Transactional
     public Solicitud crear(Usuario usuario, String libroCodigo, String fechaTexto,
                            String horaTexto, String sedeTexto, String telefono) {
@@ -99,7 +95,6 @@ public class SolicitudService {
         solicitud.setTelefono(telefono);
         solicitud.setFechaDevolucionEstimada(fecha.plusDays(diasPrestamo(usuario.getTipo())));
 
-        // La reserva se confirma al registrar la solicitud: el ejemplar pasa a RESERVADO.
         ejemplar.setEstado(EjemplarEstado.RESERVADO);
         ejemplarRepository.save(ejemplar);
 
@@ -131,10 +126,6 @@ public class SolicitudService {
         return diasMaximosAnticipacion;
     }
 
-    /**
-     * Horarios de recogida para una sede y fecha. Si es hoy, excluye las horas
-     * que ya pasaron o que no alcanzan la anticipación mínima.
-     */
     public List<String> horariosDisponibles(Sede sede, LocalDate fecha) {
         if (sede == null || fecha == null || !esDiaDeAtencion(sede, fecha)) {
             return List.of();
@@ -154,10 +145,6 @@ public class SolicitudService {
         return horarios;
     }
 
-    /**
-     * Fechas dentro de la ventana de anticipación en las que la sede tiene
-     * al menos un horario de recogida disponible.
-     */
     public List<LocalDate> fechasDisponibles(Sede sede) {
         if (sede == null) {
             return List.of();
@@ -185,9 +172,6 @@ public class SolicitudService {
         return sede.horario(fecha.getDayOfWeek()).cierre();
     }
 
-    /**
-     * Cancela una solicitud pendiente del propio usuario.
-     */
     @Transactional
     public Solicitud cancelar(Usuario usuario, String codigo) {
         Solicitud solicitud = buscar(codigo);

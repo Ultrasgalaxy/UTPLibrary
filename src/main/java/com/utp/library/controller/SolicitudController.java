@@ -134,10 +134,6 @@ public class SolicitudController {
         return "solicitud-confirmacion";
     }
 
-    /**
-     * Genera y devuelve el comprobante (boleta) en PDF de la reserva,
-     * con los datos de contacto, el libro, la sede y el horario de recogida.
-     */
     @GetMapping("/solicitudes/{codigo}/comprobante")
     public ResponseEntity<byte[]> comprobante(@PathVariable String codigo, Authentication authentication) {
         Solicitud solicitud;

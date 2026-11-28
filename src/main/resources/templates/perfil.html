@@ -10,7 +10,8 @@
     <div class="container">
         <p class="utp-eyebrow mb-2">Mi perfil</p>
         <h1>Hola, <span th:text="${usuario.nombre}">Usuario</span></h1>
-        <p class="mb-0">Consulta tus datos y monitorea el estado de tus solicitudes de préstamo.</p>
+        <p class="mb-0" sec:authorize="hasAnyRole('ALUMNO','DOCENTE')">Consulta tus datos y monitorea el estado de tus solicitudes de préstamo.</p>
+        <p class="mb-0" sec:authorize="hasRole('ADMIN')">Consulta los datos de tu cuenta administrativa.</p>
     </div>
 </section>
 
@@ -31,7 +32,7 @@
                         <dd class="col-7" th:text="${usuario.tipo}">ALUMNO</dd>
                     </dl>
 
-                    <div class="utp-note mt-4">
+                    <div class="utp-note mt-4" sec:authorize="hasAnyRole('ALUMNO','DOCENTE')">
                         <p class="small mb-0">
                             <i class="bi bi-info-circle me-1"></i>
                             Las solicitudes pendientes pueden cancelarse desde la pestaña
@@ -55,7 +56,7 @@
                                 <i class="bi bi-person-vcard me-1"></i>Mis datos
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
+                        <li class="nav-item" role="presentation" sec:authorize="hasAnyRole('ALUMNO','DOCENTE')">
                             <button class="nav-link" id="solicitudes-tab" data-bs-toggle="tab"
                                     data-bs-target="#solicitudes" type="button" role="tab"
                                     aria-controls="solicitudes" aria-selected="false">
@@ -97,7 +98,8 @@
                         </div>
 
                         <div class="tab-pane fade" id="solicitudes" role="tabpanel"
-                             aria-labelledby="solicitudes-tab">
+                             aria-labelledby="solicitudes-tab"
+                             sec:authorize="hasAnyRole('ALUMNO','DOCENTE')">
 
                             <div class="alert alert-success" th:if="${exito}" th:text="${exito}"></div>
                             <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>

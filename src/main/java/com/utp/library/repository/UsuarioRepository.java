@@ -9,5 +9,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByCorreo(String correo);
 
+    boolean existsByCodigo(String codigo);
+
     long countByTipo(UsuarioTipo tipo);
 }

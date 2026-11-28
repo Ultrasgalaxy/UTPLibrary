@@ -75,7 +75,8 @@ public class DataSeeder implements CommandLineRunner {
     private Map<String, Categoria> seedCategorias() {
         Map<String, Categoria> categorias = new LinkedHashMap<>();
         for (String nombre : List.of("Programación", "Bases de Datos", "Redes", "Ingeniería de Software",
-                "Arquitectura de Software", "Matemáticas", "Seguridad", "Gestión de Proyectos")) {
+                "Arquitectura de Software", "Matemáticas", "Seguridad", "Gestión de Proyectos",
+                "Inteligencia Artificial", "Investigación", "Negocios y Finanzas", "Ciencias Básicas")) {
             categorias.put(nombre, categoriaRepository.save(new Categoria(nombre)));
         }
         return categorias;
@@ -106,7 +107,23 @@ public class DataSeeder implements CommandLineRunner {
                 new Libro("B-011", "Ingeniería de Requerimientos", "Roberto Canales Mora",
                         "9781456231442", 2018, categorias.get("Ingeniería de Software")),
                 new Libro("B-012", "Scrum: El Arte de Hacer el Doble de Trabajo en la Mitad de Tiempo", "Jeff Sutherland",
-                        "9788492921231", 2020, categorias.get("Gestión de Proyectos")));
+                        "9788492921231", 2020, categorias.get("Gestión de Proyectos")),
+                new Libro("B-013", "Inteligencia Artificial: Un Enfoque Moderno", "Stuart Russell y Peter Norvig",
+                        "9780134610993", 2020, categorias.get("Inteligencia Artificial")),
+                new Libro("B-014", "Deep Learning", "Ian Goodfellow, Yoshua Bengio y Aaron Courville",
+                        "9780262035613", 2016, categorias.get("Inteligencia Artificial")),
+                new Libro("B-015", "Metodología de la Investigación Científica", "Hernández Sampieri",
+                        "9781456260965", 2018, categorias.get("Investigación")),
+                new Libro("B-016", "Administración: Una Perspectiva Global y Empresarial", "Harold Koontz",
+                        "9781456264031", 2020, categorias.get("Negocios y Finanzas")),
+                new Libro("B-017", "Física Universitaria con Física Moderna", "Hugh D. Young y Roger A. Freedman",
+                        "9786073250917", 2020, categorias.get("Ciencias Básicas")),
+                new Libro("B-018", "Química la Ciencia Central", "Theodore L. Brown",
+                        "9786073248310", 2018, categorias.get("Ciencias Básicas")),
+                new Libro("B-019", "Clean Code: Código Limpio", "Robert C. Martin",
+                        "9780132350884", 2008, categorias.get("Programación")),
+                new Libro("B-020", "Diseño de Sistemas de Software Concurrente y en la Nube", "Mark Richards",
+                        "9781492043454", 2020, categorias.get("Arquitectura de Software")));
         List<Libro> guardados = new ArrayList<>();
         for (Libro libro : libros) {
             guardados.add(libroRepository.save(libro));

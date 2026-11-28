@@ -48,6 +48,15 @@
             <div class="col-lg-9">
                 <div class="utp-admin-content">
 
+                    <div class="alert alert-success alert-dismissible fade show" th:if="${adminOk}" role="alert">
+                        <span th:text="${adminOk}">Operación exitosa.</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="alert alert-danger alert-dismissible fade show" th:if="${adminError}" role="alert">
+                        <span th:text="${adminError}">Error.</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+
                     <div class="utp-admin-panel show" data-panel="overview">
                         <h3 class="utp-h3 mb-4"><i class="bi bi-grid-1x2 me-2"></i>Resumen general</h3>
                         <div class="row g-3 mb-4">
@@ -133,16 +142,17 @@
                     </div>
 
                     <div class="utp-admin-panel" data-panel="books">
-                        <h3 class="utp-h3 mb-4"><i class="bi bi-journal-text me-2"></i>Libros</h3>
-                        <p class="text-muted">Aún no implementado.</p>
-                        <div class="utp-note d-flex align-items-center gap-2 py-3 mb-3">
-                            <i class="bi bi-info-circle-fill"></i>
-                            Aún no implementado.
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h3 class="utp-h3 mb-0"><i class="bi bi-journal-text me-2"></i>Libros</h3>
+                            <button class="btn utp-btn-accent btn-sm" data-bs-toggle="modal" data-bs-target="#agregarLibroModal">
+                                <i class="bi bi-plus-lg me-1"></i>Añadir libro
+                            </button>
                         </div>
+                        <p class="text-muted">Catálogo completo de libros registrados en la biblioteca.</p>
                         <div class="utp-scroll-table table-responsive">
                             <table class="table align-middle">
                                 <thead>
-                                <tr><th>Código</th><th>Título</th><th>Autor</th><th>Categoría</th><th>Año</th><th>Disponibilidad</th></tr>
+                                <tr><th>Código</th><th>Título</th><th>Autor</th><th>Categoría</th><th>Año</th><th>Disponibilidad</th><th>Acciones</th></tr>
                                 </thead>
                                 <tbody>
                                 <tr th:each="book : ${books}">
@@ -155,6 +165,13 @@
                                         <span class="utp-badge-avail" th:classappend="${book.available} ? ' available' : ' loaned'"
                                               th:text="${book.available} ? 'Disponible' : 'En préstamo'">Disponible</span>
                                     </td>
+                                    <td>
+                                        <form th:action="@{/admin/libros/eliminar/{codigo}(codigo=${book.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Estás seguro de eliminar este libro y su inventario asociado?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Eliminar libro">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -162,44 +179,69 @@
                     </div>
 
                     <div class="utp-admin-panel" data-panel="inventory">
-                        <h3 class="utp-h3 mb-4"><i class="bi bi-box-seam me-2"></i>Inventario</h3>
-                        <p class="text-muted">Control de ejemplares físicos por título del catálogo.</p>
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h3 class="utp-h3 mb-0"><i class="bi bi-box-seam me-2"></i>Inventario</h3>
+                            <button class="btn utp-btn-accent btn-sm" data-bs-toggle="modal" data-bs-target="#agregarLibroModal">
+                                <i class="bi bi-plus-lg me-1"></i>Añadir libro
+                            </button>
+                        </div>
+                        <p class="text-muted">Ejemplares físicos de cada libro del catálogo. Añade o retira ejemplares disponibles en tiempo real.</p>
                         <div class="row g-3">
-                            <div class="col-md-4" th:each="book : ${books}">
+                            <div class="col-md-4" th:each="inv : ${inventario}">
                                 <div class="utp-inventory-card">
                                     <div class="d-flex justify-content-between align-items-start">
-                                        <span class="fw-semibold" th:text="${book.title}">Título</span>
-                                        <span class="utp-chip" th:text="${book.id}">B-000</span>
+                                        <span class="fw-semibold" th:text="${inv.titulo}">Título</span>
+                                        <span class="utp-chip" th:text="${inv.codigo}">B-000</span>
                                     </div>
                                     <div class="d-flex justify-content-between mt-3 small">
-                                        <span class="text-muted">Ejemplares: <b>2</b></span>
-                                        <span class="text-muted" th:text="${book.available} ? 'Disponibles: 2' : 'Disponibles: 0'">Disponibles</span>
+                                        <span class="text-muted">Ejemplares: <b th:text="${inv.total}">0</b></span>
+                                        <span class="text-muted">Disponibles: <b th:text="${inv.disponibles}">0</b></span>
+                                    </div>
+                                    <div class="d-flex gap-2 mt-3">
+                                        <form th:action="@{/admin/libros/{codigo}/ejemplares(codigo=${inv.codigo})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-success btn-sm" title="Añadir ejemplar">
+                                                <i class="bi bi-plus-lg me-1"></i>Ejemplar
+                                            </button>
+                                        </form>
+                                        <form th:action="@{/admin/libros/{codigo}/ejemplares/eliminar(codigo=${inv.codigo})}" method="post" class="d-inline"
+                                              onsubmit="return confirm('¿Retirar un ejemplar disponible de este libro?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Retirar ejemplar">
+                                                <i class="bi bi-dash-lg me-1"></i>Ejemplar
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <p class="small text-muted mt-3"><i class="bi bi-info-circle me-1"></i>Aún no implementado.</p>
                     </div>
 
                     <div class="utp-admin-panel" data-panel="loans">
                         <h3 class="utp-h3 mb-4"><i class="bi bi-arrow-left-right me-2"></i>Préstamos</h3>
-                        <p class="text-muted">Control de los préstamos activos y su historial.</p>
-                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2">
-                            <i class="bi bi-info-circle-fill"></i>
-                            Aún no implementado.
-                        </div>
+                        <p class="text-muted">Control completo de todos los préstamos realizados en tiempo real. Registra la devolución para liberar el ejemplar.</p>
                         <div class="table-responsive">
                             <table class="table align-middle">
                                 <thead>
-                                <tr><th>Préstamo</th><th>Usuario</th><th>Libro</th><th>Estado</th><th>Fecha</th></tr>
+                                <tr><th>Préstamo</th><th>Usuario</th><th>Libro</th><th>Estado</th><th>Fecha</th><th>Devolución prevista</th><th>Acciones</th></tr>
                                 </thead>
                                 <tbody>
-                                <tr th:each="entry : ${recentLoans}">
-                                    <td class="fw-semibold" th:text="${entry.key}">P-1040</td>
-                                    <td th:text="${entry.value[0]}">Usuario</td>
-                                    <td class="text-muted small" th:text="${entry.value[2]}">Título</td>
-                                    <td><span class="utp-badge-avail" th:classappend="${entry.value[3] == 'En préstamo'} ? ' loaned' : ' available'" th:text="${entry.value[3]}">Estado</span></td>
-                                    <td th:text="${entry.value[4]}">Fecha</td>
+                                <tr th:each="p : ${allLoans}">
+                                    <td class="fw-semibold" th:text="${p.codigo}">P-1040</td>
+                                    <td th:text="${p.usuario.nombre}">Usuario</td>
+                                    <td class="text-muted small" th:text="${p.ejemplar.libro.codigo} + ' · ' + ${p.ejemplar.libro.titulo}">Título</td>
+                                    <td><span class="utp-badge-avail" th:classappend="${p.estado.name() == 'DEVUELTO'} ? ' available' : ' loaned'" th:text="${p.estado}">Estado</span></td>
+                                    <td th:text="${#temporals.format(p.fechaPrestamo, 'yyyy-MM-dd HH:mm')}">Fecha</td>
+                                    <td th:text="${p.fechaDevolucionPrevista != null ? #temporals.format(p.fechaDevolucionPrevista, 'yyyy-MM-dd') : '—'}">Fecha</td>
+                                    <td>
+                                        <form th:if="${p.estado.name() != 'DEVUELTO'}"
+                                              th:action="@{/admin/prestamos/{codigo}/devolver(codigo=${p.codigo})}" method="post" class="d-inline"
+                                              onsubmit="return confirm(this.dataset.confirm)"
+                                              th:attr="data-confirm=|¿Registrar la devolución del préstamo ${p.codigo}?|">
+                                            <button type="submit" class="btn btn-outline-success btn-sm">
+                                                <i class="bi bi-check2-circle me-1"></i>Devolver
+                                            </button>
+                                        </form>
+                                        <span th:if="${p.estado.name() == 'DEVUELTO'}" class="text-muted small">Devuelto</span>
+                                    </td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -208,22 +250,18 @@
 
                     <div class="utp-admin-panel" data-panel="returns">
                         <h3 class="utp-h3 mb-4"><i class="bi bi-arrow-counterclockwise me-2"></i>Devoluciones</h3>
-                        <p class="text-muted">Registro de devoluciones y control de fechas de entrega.</p>
-                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2">
-                            <i class="bi bi-info-circle-fill"></i>
-                            Aún no implementado.
-                        </div>
+                        <p class="text-muted">Registro histórico de todas las devoluciones procesadas.</p>
                         <div class="table-responsive">
                             <table class="table align-middle">
                                 <thead>
-                                <tr><th>Préstamo</th><th>Usuario</th><th>Libro</th><th>Devuelto</th></tr>
+                                <tr><th>Préstamo</th><th>Usuario</th><th>Libro</th><th>Fecha de devolución</th></tr>
                                 </thead>
                                 <tbody>
-                                <tr th:each="entry : ${recentLoans}" th:if="${entry.value[3] == 'Devuelto'}">
-                                    <td class="fw-semibold" th:text="${entry.key}">P-1040</td>
-                                    <td th:text="${entry.value[0]}">Usuario</td>
-                                    <td class="text-muted small" th:text="${entry.value[2]}">Título</td>
-                                    <td><span class="utp-badge-avail available"><i class="bi bi-check2-circle me-1"></i>Devuelto</span></td>
+                                <tr th:each="d : ${allReturns}">
+                                    <td class="fw-semibold" th:text="${d.prestamo.codigo}">P-1040</td>
+                                    <td th:text="${d.prestamo.usuario.nombre}">Usuario</td>
+                                    <td class="text-muted small" th:text="${d.prestamo.ejemplar.libro.titulo}">Título</td>
+                                    <td th:text="${#temporals.format(d.fechaDevolucion, 'yyyy-MM-dd HH:mm')}">Fecha</td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -231,36 +269,67 @@
                     </div>
 
                     <div class="utp-admin-panel" data-panel="users">
-                        <h3 class="utp-h3 mb-4"><i class="bi bi-people me-2"></i>Usuarios</h3>
-                        <p class="text-muted">Alumnos, docentes y administradores registrados en la biblioteca.</p>
-                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2">
-                            <i class="bi bi-info-circle-fill"></i>
-                            Aún no implementado.
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h3 class="utp-h3 mb-0"><i class="bi bi-people me-2"></i>Usuarios registrados</h3>
+                            <button class="btn utp-btn-accent btn-sm" data-bs-toggle="modal" data-bs-target="#crearUsuarioModal">
+                                <i class="bi bi-person-plus me-1"></i>Crear perfil
+                            </button>
+                        </div>
+                        <p class="text-muted">Alumnos, docentes y administradores registrados en la base de datos de la biblioteca. Cada perfil inicia sesión con su usuario o correo y su contraseña; los permisos dependen del rol elegido, igual que en las cuentas existentes.</p>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <div class="utp-small-stat d-flex align-items-center">
+                                    <i class="bi bi-person-fill me-2"></i>
+                                    <div>
+                                        <span class="fs-5 fw-bold d-block" th:text="${usuariosAlumnos}">0</span>
+                                        <small class="text-muted">Alumnos</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="utp-small-stat d-flex align-items-center">
+                                    <i class="bi bi-person-badge-fill me-2"></i>
+                                    <div>
+                                        <span class="fs-5 fw-bold d-block" th:text="${usuariosDocentes}">0</span>
+                                        <small class="text-muted">Docentes</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="utp-small-stat d-flex align-items-center">
+                                    <i class="bi bi-shield-fill-check me-2"></i>
+                                    <div>
+                                        <span class="fs-5 fw-bold d-block" th:text="${usuariosAdmins}">0</span>
+                                        <small class="text-muted">Administradores</small>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         <div class="row g-3">
-                            <div class="col-md-4">
-                                <div class="utp-user-card"><i class="bi bi-person-fill"></i><div><b>María Pérez</b><small class="d-block text-muted">Alumno</small></div></div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="utp-user-card"><i class="bi bi-person-badge-fill"></i><div><b>Dr. Luis Mendoza</b><small class="d-block text-muted">Docente</small></div></div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="utp-user-card"><i class="bi bi-shield-fill-check"></i><div><b>Rosa Huamán</b><small class="d-block text-muted">Administrador</small></div></div>
+                            <div class="col-md-4" th:each="u : ${allUsers}">
+                                <div class="utp-user-card">
+                                    <i class="bi" th:classappend="${u.tipo.name() == 'ADMIN'} ? ' bi-shield-fill-check' : (${u.tipo.name() == 'DOCENTE'} ? ' bi-person-badge-fill' : ' bi-person-fill')"></i>
+                                    <div>
+                                        <b th:text="${u.nombre}">Nombre</b>
+                                        <small class="d-block text-muted" th:text="${u.correo} + ' (' + ${u.tipo} + ')'">correo</small>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="utp-admin-panel" data-panel="requests">
-                        <h3 class="utp-h3 mb-4"><i class="bi bi-inbox me-2"></i>Solicitudes pendientes</h3>
-                        <p class="text-muted">Solicitudes de préstamo registradas por alumnos y docentes, pendientes de aprobación.</p>
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-inbox me-2"></i>Gestión de solicitudes</h3>
+                        <p class="text-muted">Aprueba, rechaza o registra la entrega de las solicitudes de préstamo hechas por alumnos y docentes.</p>
 
-                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2"
+                        <h4 class="utp-h4 mb-3"><i class="bi bi-hourglass-split me-2"></i>Pendientes de aprobación</h4>
+                        <div class="utp-note py-3 mb-4 d-flex align-items-center gap-2"
                              th:if="${#lists.isEmpty(solicitudesPendientes)}">
                             <i class="bi bi-check-circle-fill text-success"></i>
                             No hay solicitudes pendientes por gestionar.
                         </div>
 
-                        <div class="table-responsive" th:unless="${#lists.isEmpty(solicitudesPendientes)}">
+                        <div class="table-responsive mb-4" th:unless="${#lists.isEmpty(solicitudesPendientes)}">
                             <table class="table align-middle mb-0">
                                 <thead>
                                 <tr>
@@ -271,6 +340,7 @@
                                     <th scope="col">Recogida</th>
                                     <th scope="col">Devolución</th>
                                     <th scope="col">Estado</th>
+                                    <th scope="col">Acciones</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -281,7 +351,106 @@
                                     <td th:text="${s.sede}">Lima Norte</td>
                                     <td th:text="${s.fechaRecogida}">30/10/2026 10:00</td>
                                     <td th:text="${s.fechaDevolucion}">13/11/2026</td>
-                                    <td><span class="badge text-bg-warning">PENDIENTE</span></td>
+                                    <td><span class="badge" th:classappend="${s.estadoClase}" th:text="${s.estadoTexto}">Pendiente</span></td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            <form th:action="@{/admin/solicitudes/{codigo}/aprobar(codigo=${s.codigo})}" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-success btn-sm" title="Aprobar solicitud">
+                                                    <i class="bi bi-check-lg me-1"></i>Aprobar
+                                                </button>
+                                            </form>
+                                            <form th:action="@{/admin/solicitudes/{codigo}/rechazar(codigo=${s.codigo})}" method="post" class="d-inline"
+                                                  onsubmit="return confirm(this.dataset.confirm)"
+                                                  th:attr="data-confirm=|¿Rechazar la solicitud ${s.codigo}? El ejemplar quedará disponible.|">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Rechazar solicitud">
+                                                    <i class="bi bi-x-lg me-1"></i>Rechazar
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h4 class="utp-h4 mb-3"><i class="bi bi-check2-circle me-2"></i>Aprobadas — por entregar</h4>
+                        <div class="utp-note py-3 mb-4 d-flex align-items-center gap-2"
+                             th:if="${#lists.isEmpty(solicitudesAprobadas)}">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            No hay solicitudes aprobadas pendientes de entrega.
+                        </div>
+
+                        <div class="table-responsive mb-4" th:unless="${#lists.isEmpty(solicitudesAprobadas)}">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th scope="col">Código</th>
+                                    <th scope="col">Solicitante</th>
+                                    <th scope="col">Libro</th>
+                                    <th scope="col">Sede</th>
+                                    <th scope="col">Recogida</th>
+                                    <th scope="col">Devolución</th>
+                                    <th scope="col">Estado</th>
+                                    <th scope="col">Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="s : ${solicitudesAprobadas}">
+                                    <td><span class="utp-chip" th:text="${s.codigo}">S-1008</span></td>
+                                    <td th:text="${s.usuario}">María Pérez</td>
+                                    <td th:text="${s.libro}">Título</td>
+                                    <td th:text="${s.sede}">Lima Norte</td>
+                                    <td th:text="${s.fechaRecogida}">30/10/2026 10:00</td>
+                                    <td th:text="${s.fechaDevolucion}">13/11/2026</td>
+                                    <td><span class="badge" th:classappend="${s.estadoClase}" th:text="${s.estadoTexto}">Aprobada</span></td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            <form th:action="@{/admin/solicitudes/{codigo}/entregar(codigo=${s.codigo})}" method="post" class="d-inline"
+                                                  onsubmit="return confirm(this.dataset.confirm)"
+                                                  th:attr="data-confirm=|¿Entregar la solicitud ${s.codigo}? Se registrará el préstamo.|">
+                                                <button type="submit" class="btn btn-primary btn-sm" title="Entregar y registrar préstamo">
+                                                    <i class="bi bi-handbag me-1"></i>Entregar
+                                                </button>
+                                            </form>
+                                            <form th:action="@{/admin/solicitudes/{codigo}/rechazar(codigo=${s.codigo})}" method="post" class="d-inline"
+                                                  onsubmit="return confirm(this.dataset.confirm)"
+                                                  th:attr="data-confirm=|¿Cancelar la solicitud aprobada ${s.codigo}? El ejemplar quedará disponible.|">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Cancelar solicitud">
+                                                    <i class="bi bi-x-lg me-1"></i>Cancelar
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h4 class="utp-h4 mb-3"><i class="bi bi-clock-history me-2"></i>Historial de solicitudes</h4>
+                        <div class="utp-note py-3 mb-3 d-flex align-items-center gap-2"
+                             th:if="${#lists.isEmpty(solicitudesHistorial)}">
+                            <i class="bi bi-info-circle-fill"></i>
+                            Aún no hay solicitudes finalizadas.
+                        </div>
+
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(solicitudesHistorial)}">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th scope="col">Código</th>
+                                    <th scope="col">Solicitante</th>
+                                    <th scope="col">Libro</th>
+                                    <th scope="col">Recogida</th>
+                                    <th scope="col">Estado</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="s : ${solicitudesHistorial}">
+                                    <td><span class="utp-chip" th:text="${s.codigo}">S-1005</span></td>
+                                    <td th:text="${s.usuario}">María Pérez</td>
+                                    <td th:text="${s.libro}">Título</td>
+                                    <td th:text="${s.fechaRecogida}">30/10/2026 10:00</td>
+                                    <td><span class="badge" th:classappend="${s.estadoClase}" th:text="${s.estadoTexto}">Entregada</span></td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -293,6 +462,92 @@
         </div>
     </div>
 </section>
+
+<div class="modal fade" id="agregarLibroModal" tabindex="-1" aria-labelledby="agregarLibroModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" th:action="@{/admin/libros/agregar}" method="post">
+            <div class="modal-header">
+                <h5 class="modal-title" id="agregarLibroModalLabel"><i class="bi bi-plus-lg me-2"></i>Añadir libro al catálogo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label" for="libroCodigo">Código</label>
+                    <input class="form-control" id="libroCodigo" name="codigo" placeholder="B-021" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="libroTitulo">Título</label>
+                    <input class="form-control" id="libroTitulo" name="titulo" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="libroAutor">Autor</label>
+                    <input class="form-control" id="libroAutor" name="autor" required>
+                </div>
+                <div class="row">
+                    <div class="col-md-7 mb-3">
+                        <label class="form-label" for="libroIsbn">ISBN</label>
+                        <input class="form-control" id="libroIsbn" name="isbn" required>
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        <label class="form-label" for="libroAnio">Año</label>
+                        <input class="form-control" id="libroAnio" name="anio" type="number" min="1000" max="2100" placeholder="2024" required>
+                    </div>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label" for="libroCategoria">Categoría</label>
+                    <input class="form-control" id="libroCategoria" name="categoria" list="categoriasList" placeholder="Escribe o elige una categoría" required>
+                    <datalist id="categoriasList">
+                        <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"></option>
+                    </datalist>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn utp-btn-accent"><i class="bi bi-save me-1"></i>Guardar libro</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="crearUsuarioModal" tabindex="-1" aria-labelledby="crearUsuarioModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" th:action="@{/admin/usuarios/crear}" method="post">
+            <div class="modal-header">
+                <h5 class="modal-title" id="crearUsuarioModalLabel"><i class="bi bi-person-plus me-2"></i>Crear nuevo perfil</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label" for="usuarioNombre">Nombre completo</label>
+                    <input class="form-control" id="usuarioNombre" name="nombre" placeholder="Ana Torres" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="usuarioCorreo">Usuario o correo</label>
+                    <input class="form-control" id="usuarioCorreo" name="usuario" placeholder="ana.torres@utp.edu.pe" required>
+                    <div class="form-text">Será la credencial para iniciar sesión, igual que en las cuentas existentes.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="usuarioContrasena">Contraseña</label>
+                    <input class="form-control" id="usuarioContrasena" name="contrasena" type="password" minlength="8" placeholder="Mínimo 8 caracteres" required>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label" for="usuarioTipo">Rol y permisos</label>
+                    <select class="form-select" id="usuarioTipo" name="tipo" required>
+                        <option value="" selected disabled>Elige un rol</option>
+                        <option value="ALUMNO">Alumno — solicita préstamos, consulta el catálogo y cancela sus solicitudes</option>
+                        <option value="DOCENTE">Docente — solicita préstamos con mayor plazo y consulta el catálogo</option>
+                        <option value="ADMIN">Administrador — acceso total al panel de administración</option>
+                    </select>
+                    <div class="form-text">Los permisos del nuevo perfil serán los mismos que los de cualquier cuenta con ese rol.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn utp-btn-accent"><i class="bi bi-save me-1"></i>Crear perfil</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <th:block th:replace="~{fragments/layout :: footer}"></th:block>
 
