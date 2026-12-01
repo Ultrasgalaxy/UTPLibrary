@@ -41,6 +41,9 @@
                         <a class="nav-link" data-section="requests" href="#">
                             <i class="bi bi-inbox me-2"></i>Solicitudes
                         </a>
+                        <a class="nav-link" data-section="accesses" href="#">
+                            <i class="bi bi-shield-check me-2"></i>Accesos
+                        </a>
                     </nav>
                 </div>
             </div>
@@ -451,6 +454,53 @@
                                     <td th:text="${s.libro}">Título</td>
                                     <td th:text="${s.fechaRecogida}">30/10/2026 10:00</td>
                                     <td><span class="badge" th:classappend="${s.estadoClase}" th:text="${s.estadoTexto}">Entregada</span></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="utp-admin-panel" data-panel="accesses">
+                        <h3 class="utp-h3 mb-4"><i class="bi bi-shield-check me-2"></i>Registro de accesos</h3>
+                        <p class="text-muted">Últimos intentos de inicio de sesión registrados por la aplicación: quién accedió,
+                            desde qué IP y con qué resultado. Las contraseñas nunca se almacenan ni aparecen aquí; los intentos
+                            detenidos por el límite de seguridad también quedan registrados.</p>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <div class="utp-small-stat d-flex align-items-center">
+                                    <i class="bi bi-journal-check me-2"></i>
+                                    <div>
+                                        <span class="fs-5 fw-bold d-block" th:text="${#lists.size(accesos)}">0</span>
+                                        <small class="text-muted">Registros recientes</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                <tr>
+                                    <th>Momento</th>
+                                    <th>Usuario</th>
+                                    <th>IP</th>
+                                    <th>Resultado</th>
+                                    <th>Detalle</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="a : ${accesos}">
+                                    <td th:text="${#temporals.format(a.momento, 'dd/MM/yyyy HH:mm:ss')}">30/11/2026 10:00:00</td>
+                                    <td th:text="${a.usuario != null ? a.usuario : '—'}">usuario</td>
+                                    <td th:text="${a.ip}">127.0.0.1</td>
+                                    <td>
+                                        <span class="badge"
+                                              th:classappend="${a.resultado.name() == 'EXITOSO'} ? ' bg-success' : (${a.resultado.name() == 'FALLIDO'} ? ' bg-danger' : ' bg-warning text-dark')"
+                                              th:text="${a.resultado}">EXITOSO</span>
+                                    </td>
+                                    <td th:text="${a.detalle != null ? a.detalle : '—'}">—</td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(accesos)}">
+                                    <td colspan="5" class="text-muted">Todavía no hay registros de acceso.</td>
                                 </tr>
                                 </tbody>
                             </table>

@@ -1,6 +1,6 @@
 # Análisis para publicación online — UTP Library
 
-> Fecha: 30/11/2026 · Base: commit `bb62143` + correcciones P0 · Build: `mvnw -B clean verify` → **43 pruebas, 0 fallos** (cobertura 82 % líneas / 57 % ramas)
+> Fecha: 30/11/2026 · Base: commit `7ac3fe9` (P0) + **Nivel 1 de seguridad de login** · Build: `mvnw -B clean verify` → **46 pruebas, 0 fallos** (cobertura 82 % instrucciones / 57 % ramas)
 
 ---
 
@@ -16,8 +16,8 @@
 | Roles | ✅ | Alumno (14 días), Docente (21 días), Admin (solo consulta/gestión) |
 | Panel admin | ✅ | Inventario, préstamos/devoluciones, usuarios, solicitudes en tiempo real, creación de perfiles con rol y permisos |
 | Perfil | ✅ | Datos + "Mis solicitudes" (oculto para ADMIN) |
-| Persistencia | ✅ | PostgreSQL 18, Flyway V1–V6, 7 tablas, índices en V2 |
-| Seguridad | ✅ | Spring Security 7, BCrypt, CSRF, roles, sesión |
+| Persistencia | ✅ | PostgreSQL 18, Flyway V1–V7, 8 tablas, índices en V2 |
+| Seguridad | ✅ | Spring Security 7, BCrypt cost 12 con rehasheo al iniciar sesión, auditoría de accesos (IP/usuario/resultado), rate limit, CSRF, roles, sesión con timeout 30 min |
 | Operación | ✅ | Docker multi-stage, docker-compose con healthchecks, nginx, runbook, backups `scripts/backup.ps1` y `restore.ps1` |
 | CI | ⚠️ | `.github/workflows/ci.yml` listo, pero **dispara en `main` y la rama local es `master`**, y **no hay remoto git** |
 
@@ -25,8 +25,8 @@
 
 | Métrica | Valor |
 |---|---|
-| Pruebas automatizadas | **40** (0 fallos, 0 errores) |
-| Cobertura JaCoCo | **81 % líneas** (964/5 293) · **55 % ramas** (133/298) — umbral del build: 20 % |
+| Pruebas automatizadas | **46** (0 fallos, 0 errores) |
+| Cobertura JaCoCo | **82 % instrucciones** (4 772/5 777) · **57 % ramas** (196/340) — umbral del build: 20 % |
 | Código | 2 336 líneas Java · 1 440 plantillas · 719 líneas de prueba |
 | Endpoints | 19 mapeos MVC |
 | Lighthouse `/login` | **Accesibilidad 97 · Mejores prácticas 100 · SEO 80** |
@@ -41,7 +41,9 @@ Referrer-Policy: strict-origin-when-cross-origin ✅
 JSESSIONID: HttpOnly                       ✅  (Secure=true en perfil prod)
 HSTS (includeSubDomains, 1 año)            ✅  configurado en código
 CSRF en todos los formularios              ✅
-Contraseñas BCrypt                         ✅
+Contraseñas BCrypt cost 12 (rehasheo al iniciar) ✅
+Auditoría de accesos (tabla `accesos`, V7)      ✅
+Timeout de sesión 30 min                         ✅
 /prod sin datos demo (app.seed.enabled=false) ✅
 ```
 
@@ -83,7 +85,7 @@ Contraseñas BCrypt                         ✅
 
 - El **flujo de reserva con sede y turno de recogida** es exactamente lo que hacen los ILS profesionales, y aquí está implementado de punta a punta con validaciones (sin horarios pasados, horarios por sede, ventana de anticipación de 7 días).
 - **Seguridad y accesibilidad muy por encima de la media**: 97 de accesibilidad y 100 de mejores prácticas en Lighthouse no es habitual ni en sitios universitarios reales.
-- **Ingeniería de calidad** (43 pruebas, 82 % de cobertura, Flyway, CI, Docker, runbook, backups) — más de lo que tiene la mayoría de proyectos académicos.
+- **Ingeniería de calidad** (46 pruebas, 82 % de cobertura, Flyway, CI, Docker, runbook, backups) — más de lo que tiene la mayoría de proyectos académicos.
 
 **Donde las webs de referencia nos llevan la delantera (brechas reales):**
 
@@ -165,6 +167,7 @@ Requiere aplicar P0-2, P0-3 y P1-2 antes.
 - [x] `forward-headers-strategy` + HTTPS verificado (redirección 301 a `https://`)
 - [x] `robots.txt` + `favicon` accesibles sin sesión
 - [x] Rate limiting en `/login`
+- [x] Auditoría de accesos + BCrypt 12 con rehasheo + timeout de sesión (Nivel 1, ver §6)
 - [x] `spring.thymeleaf.cache=true` y caché de estáticos en prod
 - [ ] CSP + Open Graph
 - [ ] Backup automático probado (restaurar en una base de prueba)
@@ -176,7 +179,7 @@ Requiere aplicar P0-2, P0-3 y P1-2 antes.
 
 ## 5. Resumen ejecutivo
 
-**UTP Library está técnicamente madura para salir a producción**: flujo completo de reserva, panel admin, 43 pruebas con 82 % de cobertura, seguridad bien configurada, Docker/CI/runbook listos y una accesibilidad (97) superior a la mayoría de sitios universitarios.
+**UTP Library está técnicamente madura para salir a producción**: flujo completo de reserva, panel admin, 46 pruebas con 82 % de cobertura, seguridad bien configurada, Docker/CI/runbook listos y una accesibilidad (97) superior a la mayoría de sitios universitarios.
 
 Las **brechas frente a webs de referencia** son de dos tipos:
 
@@ -184,3 +187,23 @@ Las **brechas frente a webs de referencia** son de dos tipos:
 2. **Funcionales (P1/P2)** — portadas en el catálogo, notificaciones por email, recuperación de contraseña, búsqueda con facetas y multas/prórrogas. Son las que separan un proyecto académico sólido de un producto comparable a Koha/Open Library, y conviene sacarlas por fases tras el lanzamiento.
 
 **Siguiente paso natural:** crear el repositorio remoto en GitHub (push a `main`, el CI ya apunta a esa rama) y publicar en Render + Neon.
+
+---
+
+## 6. Nivel 1 de seguridad de login — implementado (30/11/2026)
+
+Decisión tomada tras explicar las opciones (cifrado JS en cliente y desafío-respuesta propio **no** aportan seguridad real; OAuth2/passkeys quedan para niveles superiores):
+
+| Medida | Implementación | Verificación en vivo |
+|---|---|---|
+| BCrypt cost 12 | `new BCryptPasswordEncoder(12)` en `SecurityConfig` | Hash guardado `$2a$12$…` |
+| Rehasheo al iniciar sesión | Bean `UserDetailsPasswordService` (Spring Security 7 entrega la contraseña **ya** cifrada; se guarda tal cual) | Usuario con hash cost 10 → tras login quedó `$2a$12$…` y la clave sigue coincidiendo |
+| Auditoría de accesos | `Acceso`/`AccesoRepository`/`AccesoService` + migración **V7** (`accesos` con CHECK `EXITOSO/FALLIDO/BLOQUEADO`); nunca almacena contraseñas; los fallos de escritura se ignoran con `log.warn` para no romper el login | 11 registros reales: 2 exitosos, 7 fallidos, 2 bloqueados — visibles en **panel admin → Accesos** |
+| Bloqueo auditado | `LoginRateLimitFilter` registra `BLOQUEADO` antes de redirigir a `/login?bloqueado` | 6º intento → `BLOQUEADO` en BD |
+| Timeout de sesión | `server.servlet.session.timeout=30m` | Configurado (afecta a JSESSIONID) |
+
+**Detalle técnico relevante:** `DaoAuthenticationProvider` de Spring Security 7 calcula `encode(presentedPassword)` y lo pasa a `updatePassword(user, newPassword)` *ya cifrado* — cifrarlo otra vez en el bean guarda un hash doble que ya no coincide con la contraseña (fallo detectado por la prueba `refuerzaLaContrasenaAlIniciarSesion` y corregido).
+
+**Pruebas nuevas (3):** `LoginSeguridadTest` — rehasheo cost 10→12, auditoría FALLIDO/EXITOSO, auditoría BLOQUEADO.
+
+**Pendiente de niveles superiores (no bloquea):** OAuth2/OIDC (el servidor nunca ve la contraseña) y passkeys/WebAuthn.

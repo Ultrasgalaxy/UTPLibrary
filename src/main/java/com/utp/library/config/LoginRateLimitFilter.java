@@ -1,5 +1,7 @@
 package com.utp.library.config;
 
+import com.utp.library.model.AccesoResultado;
+import com.utp.library.service.AccesoService;
 import com.utp.library.service.LoginIntentosService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -13,9 +15,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class LoginRateLimitFilter extends OncePerRequestFilter {
 
     private final LoginIntentosService intentos;
+    private final AccesoService accesos;
 
-    public LoginRateLimitFilter(LoginIntentosService intentos) {
+    public LoginRateLimitFilter(LoginIntentosService intentos, AccesoService accesos) {
         this.intentos = intentos;
+        this.accesos = accesos;
     }
 
     @Override
@@ -24,6 +28,8 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
         boolean esIntentoDeAcceso = "POST".equals(request.getMethod())
                 && request.getRequestURI().endsWith("/login");
         if (esIntentoDeAcceso && estaBloqueado(request)) {
+            accesos.registrar(request.getRemoteAddr(), request.getParameter("username"),
+                    AccesoResultado.BLOQUEADO, "Limite de intentos de acceso");
             response.sendRedirect(request.getContextPath() + "/login?bloqueado");
             return;
         }

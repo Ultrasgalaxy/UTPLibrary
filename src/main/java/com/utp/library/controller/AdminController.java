@@ -8,6 +8,7 @@ import com.utp.library.model.PrestamoEstado;
 import com.utp.library.model.Solicitud;
 import com.utp.library.model.SolicitudEstado;
 import com.utp.library.model.UsuarioTipo;
+import com.utp.library.repository.AccesoRepository;
 import com.utp.library.repository.DevolucionRepository;
 import com.utp.library.repository.EjemplarRepository;
 import com.utp.library.repository.PrestamoRepository;
@@ -42,11 +43,12 @@ public class AdminController {
     private final SolicitudRepository solicitudRepository;
     private final DevolucionRepository devolucionRepository;
     private final EjemplarRepository ejemplarRepository;
+    private final AccesoRepository accesoRepository;
 
     public AdminController(CatalogService catalogService, AdminService adminService,
                            UsuarioRepository usuarioRepository, PrestamoRepository prestamoRepository,
                            SolicitudRepository solicitudRepository, DevolucionRepository devolucionRepository,
-                           EjemplarRepository ejemplarRepository) {
+                           EjemplarRepository ejemplarRepository, AccesoRepository accesoRepository) {
         this.catalogService = catalogService;
         this.adminService = adminService;
         this.usuarioRepository = usuarioRepository;
@@ -54,6 +56,7 @@ public class AdminController {
         this.solicitudRepository = solicitudRepository;
         this.devolucionRepository = devolucionRepository;
         this.ejemplarRepository = ejemplarRepository;
+        this.accesoRepository = accesoRepository;
     }
 
     @GetMapping("/admin")
@@ -85,6 +88,7 @@ public class AdminController {
         model.addAttribute("usuariosAlumnos", usuarioRepository.countByTipo(UsuarioTipo.ALUMNO));
         model.addAttribute("usuariosDocentes", usuarioRepository.countByTipo(UsuarioTipo.DOCENTE));
         model.addAttribute("usuariosAdmins", usuarioRepository.countByTipo(UsuarioTipo.ADMIN));
+        model.addAttribute("accesos", accesoRepository.findTop50ByOrderByMomentoDesc());
         model.addAttribute("books", books);
         model.addAttribute("categories", catalogService.getCategories());
         model.addAttribute("activePage", "admin");

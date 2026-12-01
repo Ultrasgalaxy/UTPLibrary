@@ -1,7 +1,9 @@
 package com.utp.library.config;
 
+import com.utp.library.model.AccesoResultado;
 import com.utp.library.model.Usuario;
 import com.utp.library.repository.UsuarioRepository;
+import com.utp.library.service.AccesoService;
 import com.utp.library.service.LoginIntentosService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -14,6 +16,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsPasswordService;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -71,7 +74,18 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(12);
+    }
+
+    @Bean
+    public UserDetailsPasswordService userDetailsPasswordService(UsuarioRepository usuarioRepository) {
+        return (userDetails, nuevaContrasena) -> {
+            usuarioRepository.findByCorreo(userDetails.getUsername()).ifPresent(usuario -> {
+                usuario.setContrasena(nuevaContrasena);
+                usuarioRepository.save(usuario);
+            });
+            return userDetails;
+        };
     }
 
     @Bean
@@ -85,7 +99,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationSuccessHandler authenticationSuccessHandler(LoginIntentosService intentos) {
+    public AuthenticationSuccessHandler authenticationSuccessHandler(LoginIntentosService intentos,
+                                                                    AccesoService accesos) {
         return new AuthenticationSuccessHandler() {
             @Override
             public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -95,6 +110,7 @@ public class SecurityConfig {
                 if (usuario != null && !usuario.isBlank()) {
                     intentos.registrarExito(LoginIntentosService.claveUsuario(usuario));
                 }
+                accesos.registrar(request.getRemoteAddr(), usuario, AccesoResultado.EXITOSO, null);
                 boolean esAdmin = authentication.getAuthorities().stream()
                         .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
                 response.sendRedirect(request.getContextPath() + (esAdmin ? "/admin" : "/catalog"));
@@ -103,13 +119,16 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationFailureHandler authenticationFailureHandler(LoginIntentosService intentos) {
+    public AuthenticationFailureHandler authenticationFailureHandler(LoginIntentosService intentos,
+                                                                    AccesoService accesos) {
         return (request, response, exception) -> {
             intentos.registrarFallo(LoginIntentosService.claveIp(request.getRemoteAddr()));
             String usuario = request.getParameter("username");
             if (usuario != null && !usuario.isBlank()) {
                 intentos.registrarFallo(LoginIntentosService.claveUsuario(usuario));
             }
+            accesos.registrar(request.getRemoteAddr(), usuario, AccesoResultado.FALLIDO,
+                    exception.getClass().getSimpleName());
             response.sendRedirect(request.getContextPath() + "/login?error");
         };
     }
