@@ -2,6 +2,7 @@ package com.utp.library.config;
 
 import com.utp.library.model.Usuario;
 import com.utp.library.repository.UsuarioRepository;
+import com.utp.library.service.LoginIntentosService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -18,7 +19,9 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
@@ -28,10 +31,13 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   AuthenticationSuccessHandler authenticationSuccessHandler) throws Exception {
+                                                   AuthenticationSuccessHandler authenticationSuccessHandler,
+                                                   AuthenticationFailureHandler authenticationFailureHandler,
+                                                   LoginRateLimitFilter loginRateLimitFilter) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/error").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/img/**", "/images/**",
+                                "/favicon.ico", "/robots.txt", "/error").permitAll()
                         .requestMatchers("/login").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
@@ -46,12 +52,13 @@ public class SecurityConfig {
                                 .maxAgeInSeconds(31536000)))
                 .sessionManagement(session -> session
                         .sessionFixation(fixation -> fixation.migrateSession()))
+                .addFilterBefore(loginRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .formLogin(form -> form
                         .loginPage("/login")
                         .usernameParameter("username")
                         .passwordParameter("password")
                         .successHandler(authenticationSuccessHandler)
-                        .failureUrl("/login?error")
+                        .failureHandler(authenticationFailureHandler)
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")
@@ -78,15 +85,32 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationSuccessHandler authenticationSuccessHandler() {
+    public AuthenticationSuccessHandler authenticationSuccessHandler(LoginIntentosService intentos) {
         return new AuthenticationSuccessHandler() {
             @Override
             public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                                 Authentication authentication) throws java.io.IOException {
+                intentos.registrarExito(LoginIntentosService.claveIp(request.getRemoteAddr()));
+                String usuario = request.getParameter("username");
+                if (usuario != null && !usuario.isBlank()) {
+                    intentos.registrarExito(LoginIntentosService.claveUsuario(usuario));
+                }
                 boolean esAdmin = authentication.getAuthorities().stream()
                         .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
                 response.sendRedirect(request.getContextPath() + (esAdmin ? "/admin" : "/catalog"));
             }
+        };
+    }
+
+    @Bean
+    public AuthenticationFailureHandler authenticationFailureHandler(LoginIntentosService intentos) {
+        return (request, response, exception) -> {
+            intentos.registrarFallo(LoginIntentosService.claveIp(request.getRemoteAddr()));
+            String usuario = request.getParameter("username");
+            if (usuario != null && !usuario.isBlank()) {
+                intentos.registrarFallo(LoginIntentosService.claveUsuario(usuario));
+            }
+            response.sendRedirect(request.getContextPath() + "/login?error");
         };
     }
 }
