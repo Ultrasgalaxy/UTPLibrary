@@ -142,12 +142,12 @@ Timeout de sesión 30 min                         ✅
 |---|---|---|
 | Código | **GitHub** | Habilita el `ci.yml` existente (ojo: rama `main`) |
 | App | **Render** (free tier) | El `Dockerfile` ya está listo; build en la nube |
-| Base de datos | **Neon** o **Supabase** (PostgreSQL gratis) | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` en variables de entorno |
+| Base de datos | **Aiven for PostgreSQL** (free, sin tarjeta ni expiración) | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` en variables de entorno |
 | TLS | Lo gestiona Render | Dominio propio opcional |
 | Variables | `SPRING_PROFILES_ACTIVE=prod` · `PORT` (lo da la plataforma) · `LOG_FILE` | `app.seed.enabled=false` ya está en prod |
 | Salud | `/actuator/health` | Ya es público y apto para health checks |
 
-**Configuración mínima:** añadir `server.forward-headers-strategy=framework` (P0-2) y crear la base vacía; Flyway crea el esquema en el primer arranque. Después crear el primer admin manualmente (o con una migración puntual), porque en prod no hay seed.
+**Configuración mínima:** añadir `server.forward-headers-strategy=framework` (P0-2) y crear la base vacía; Flyway crea el esquema en el primer arranque y la migración `V8__datos_iniciales.sql` puebla el catálogo completo (20 libros, 40 ejemplares) y los 3 usuarios de demostración con BCrypt cost 12 (incluido el admin `administrador12345`). No hay seed manual en prod (`app.seed.enabled=false`).
 
 ### Opción B — VPS con Docker (control total, ~US$4–6/mes)
 
