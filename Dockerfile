@@ -14,7 +14,9 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --uid 1001 spring
+    && useradd --system --uid 1001 spring \
+    && mkdir -p /app/logs \
+    && chown spring:spring /app/logs
 
 USER spring
 
